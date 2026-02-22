@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(claude mcp:*)",
+      "Bash(gh repo:*)",
+      "Bash(curl:*)",
+      "Bash(python:*)",
+      "mcp__dart__pub",
+      "Bash(cd /c/Users/KAIO/StudioProjects/instatok && flutter pub get 2>&1)",
+      "mcp__dart__analyze_files"
+    ]
+  }
+}
