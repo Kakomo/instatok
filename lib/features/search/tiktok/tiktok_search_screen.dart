@@ -1,12 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_provider.dart';
+import '../state/search_cubit.dart';
+import '../state/search_state.dart';
 
 class TikTokSearchScreen extends StatefulWidget {
   const TikTokSearchScreen({super.key});
@@ -26,7 +27,7 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<SearchProvider>();
+    final state = context.watch<SearchCubit>().state;
 
     return Scaffold(
       backgroundColor: TikTokColors.background,
@@ -35,19 +36,19 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
         titleSpacing: 12,
         title: _TikTokSearchField(
           controller: _controller,
-          onChanged: (q) => provider.search(q),
+          onChanged: (q) => context.read<SearchCubit>().search(q),
           onClear: () {
             _controller.clear();
-            provider.clear();
+            context.read<SearchCubit>().clear();
           },
         ),
       ),
-      body: provider.hasQuery
+      body: state.hasQuery
           ? _TikTokSearchResults(
-              postResults: provider.postResults,
-              userResults: provider.userResults,
+              postResults: state.postResults,
+              userResults: state.userResults,
             )
-          : _TikTokExplore(posts: provider.explore),
+          : _TikTokExplore(posts: state.explore),
     );
   }
 }

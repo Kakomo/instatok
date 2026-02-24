@@ -1,12 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../features/comments/state/comments_provider.dart';
+import '../../../../features/comments/state/comments_cubit.dart';
+import '../../../../features/comments/state/comments_state.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_provider.dart';
+import '../../state/feed_cubit.dart';
 import 'instagram_video_player.dart';
 
 class InstagramPostCard extends StatelessWidget {
@@ -108,15 +109,13 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final feedProvider = context.read<FeedProvider>();
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
           // Curtir
           GestureDetector(
-            onTap: () => feedProvider.toggleLike(post.id),
+            onTap: () => context.read<FeedCubit>().toggleLike(post.id),
             child: Icon(
               post.isLiked ? Icons.favorite : Icons.favorite_border,
               size: 26,
@@ -153,15 +152,15 @@ class _Actions extends StatelessWidget {
   }
 
   void _openComments(BuildContext context) {
-    context.read<CommentsProvider>().loadPost(post);
+    context.read<CommentsCubit>().loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
-      builder: (_) => ChangeNotifierProvider.value(
-        value: context.read<CommentsProvider>(),
+      builder: (_) => BlocProvider.value(
+        value: context.read<CommentsCubit>(),
         child: const _CommentsSheet(),
       ),
     );
@@ -254,8 +253,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<CommentsProvider>();
-    final comments = provider.comments;
+    final comments = context.watch<CommentsCubit>().state.comments;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -289,13 +287,13 @@ class _CommentsSheetState extends State<_CommentsSheet> {
             onSend: () {
               final text = _controller.text.trim();
               if (text.isEmpty) return;
-              final updated = provider.addComment(
+              final updated = context.read<CommentsCubit>().addComment(
                 userId: 'u1',
                 username: 'ana.lima',
                 text: text,
               );
               if (updated != null) {
-                context.read<FeedProvider>().updatePost(updated);
+                context.read<FeedCubit>().updatePost(updated);
               }
               _controller.clear();
             },

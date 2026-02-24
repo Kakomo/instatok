@@ -1,12 +1,14 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../comments/state/comments_provider.dart';
+import '../../../comments/state/comments_cubit.dart';
+import '../../../comments/state/comments_state.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_provider.dart';
+import '../../state/feed_cubit.dart';
+import '../../state/feed_state.dart';
 import 'tiktok_video_player.dart';
 
 class TikTokPostItem extends StatelessWidget {
@@ -114,8 +116,6 @@ class _SideActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final feedProvider = context.read<FeedProvider>();
-
     return Column(
       children: [
         // Avatar com botão "+"
@@ -145,9 +145,9 @@ class _SideActions extends StatelessWidget {
         const SizedBox(height: 24),
 
         // Curtir
-        Consumer<FeedProvider>(
-          builder: (_, fp, __) {
-            final current = fp.posts.firstWhere(
+        BlocBuilder<FeedCubit, FeedState>(
+          builder: (context, feedState) {
+            final current = feedState.posts.firstWhere(
               (p) => p.id == post.id,
               orElse: () => post,
             );
@@ -155,7 +155,7 @@ class _SideActions extends StatelessWidget {
               icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
               label: _formatCount(current.likes),
               color: current.isLiked ? TikTokColors.primary : Colors.white,
-              onTap: () => feedProvider.toggleLike(post.id),
+              onTap: () => context.read<FeedCubit>().toggleLike(post.id),
             );
           },
         ),
@@ -182,7 +182,7 @@ class _SideActions extends StatelessWidget {
   }
 
   void _openComments(BuildContext context) {
-    context.read<CommentsProvider>().loadPost(post);
+    context.read<CommentsCubit>().loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -190,8 +190,8 @@ class _SideActions extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
-      builder: (_) => ChangeNotifierProvider.value(
-        value: context.read<CommentsProvider>(),
+      builder: (_) => BlocProvider.value(
+        value: context.read<CommentsCubit>(),
         child: const _TikTokCommentsSheet(),
       ),
     );
@@ -293,7 +293,7 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<CommentsProvider>();
+    final state = context.watch<CommentsCubit>().state;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -317,13 +317,13 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
             ),
           ),
           Text(
-            '${provider.comments.length} comentários',
+            '${state.comments.length} comentários',
             style: TikTokTypography.username,
           ),
           const SizedBox(height: 8),
           const Divider(height: 1, color: TikTokColors.border),
           Expanded(
-            child: provider.comments.isEmpty
+            child: state.comments.isEmpty
                 ? const Center(
                     child: Text(
                       'Nenhum comentário ainda.',
@@ -332,9 +332,9 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
                   )
                 : ListView.builder(
                     controller: scrollController,
-                    itemCount: provider.comments.length,
+                    itemCount: state.comments.length,
                     itemBuilder: (_, i) {
-                      final c = provider.comments[i];
+                      final c = state.comments[i];
                       return Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
@@ -402,13 +402,13 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
                   onPressed: () {
                     final text = _controller.text.trim();
                     if (text.isEmpty) return;
-                    final updated = provider.addComment(
+                    final updated = context.read<CommentsCubit>().addComment(
                       userId: 'u1',
                       username: 'ana.lima',
                       text: text,
                     );
                     if (updated != null) {
-                      context.read<FeedProvider>().updatePost(updated);
+                      context.read<FeedCubit>().updatePost(updated);
                     }
                     _controller.clear();
                   },

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../state/feed_provider.dart';
+import '../state/feed_cubit.dart';
+import '../state/feed_state.dart';
 import 'widgets/instagram_post_card.dart';
 
 class InstagramFeedScreen extends StatelessWidget {
@@ -27,15 +28,13 @@ class InstagramFeedScreen extends StatelessWidget {
           SizedBox(width: 12),
         ],
       ),
-      body: Consumer<FeedProvider>(
-        builder: (_, feedProvider, __) {
-          final posts = feedProvider.posts;
-
-          if (feedProvider.isLoading) {
+      body: BlocBuilder<FeedCubit, FeedState>(
+        builder: (_, state) {
+          if (state.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (posts.isEmpty) {
+          if (state.posts.isEmpty) {
             return const Center(
               child: Text(
                 'Nenhum post no feed.',
@@ -45,8 +44,8 @@ class InstagramFeedScreen extends StatelessWidget {
           }
 
           return ListView.builder(
-            itemCount: posts.length,
-            itemBuilder: (_, index) => InstagramPostCard(post: posts[index]),
+            itemCount: state.posts.length,
+            itemBuilder: (_, index) => InstagramPostCard(post: state.posts[index]),
           );
         },
       ),

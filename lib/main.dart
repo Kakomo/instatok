@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'core/state/layout_mode_provider.dart';
+import 'core/state/layout_mode_cubit.dart';
 import 'core/theme/app_theme.dart';
 
 import 'features/feed/data/feed_repository.dart';
-import 'features/feed/state/feed_provider.dart';
+import 'features/feed/state/feed_cubit.dart';
 
 import 'features/profile/data/profile_repository.dart';
-import 'features/profile/state/profile_provider.dart';
+import 'features/profile/state/profile_cubit.dart';
 
 import 'features/search/data/search_repository.dart';
-import 'features/search/state/search_provider.dart';
+import 'features/search/state/search_cubit.dart';
 
 import 'features/comments/data/comments_repository.dart';
-import 'features/comments/state/comments_provider.dart';
+import 'features/comments/state/comments_cubit.dart';
 
 import 'shared/widgets/app_shell.dart';
 
@@ -27,30 +27,22 @@ class InstatokApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
+    return MultiBlocProvider(
       providers: [
         // Controle do modo (Instagram/TikTok)
-        ChangeNotifierProvider(create: (_) => LayoutModeProvider()),
+        BlocProvider(create: (_) => LayoutModeCubit()),
 
         // Feed
-        ChangeNotifierProvider(
-          create: (_) => FeedProvider(FeedRepository()),
-        ),
+        BlocProvider(create: (_) => FeedCubit(FeedRepository())),
 
         // Perfil
-        ChangeNotifierProvider(
-          create: (_) => ProfileProvider(ProfileRepository()),
-        ),
+        BlocProvider(create: (_) => ProfileCubit(ProfileRepository())),
 
         // Busca
-        ChangeNotifierProvider(
-          create: (_) => SearchProvider(SearchRepository()),
-        ),
+        BlocProvider(create: (_) => SearchCubit(SearchRepository())),
 
         // Comentários
-        ChangeNotifierProvider(
-          create: (_) => CommentsProvider(CommentsRepository()),
-        ),
+        BlocProvider(create: (_) => CommentsCubit(CommentsRepository())),
       ],
       child: const _AppRoot(),
     );
@@ -63,7 +55,7 @@ class _AppRoot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isInstagram =
-        context.select<LayoutModeProvider, bool>((p) => p.isInstagram);
+        context.select<LayoutModeCubit, bool>((c) => c.isInstagram);
 
     return MaterialApp(
       title: 'instaTok',

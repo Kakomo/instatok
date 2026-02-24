@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/state/layout_mode_provider.dart';
+import '../../core/state/layout_mode_cubit.dart';
 import '../../core/theme/app_colors.dart';
 
 // Placeholders — serão substituídos nas Fases 5-8
@@ -37,8 +37,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final layoutProvider = context.watch<LayoutModeProvider>();
-    final isInstagram = layoutProvider.isInstagram;
+    final isInstagram = context.watch<LayoutModeCubit>().isInstagram;
 
     final screens = isInstagram ? _instagramScreens : _tiktokScreens;
 

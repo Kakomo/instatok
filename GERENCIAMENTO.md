@@ -1,49 +1,59 @@
 # Gerenciamento de Estado — instaTok
-> Branch atual: `provider` | Versão: v0.1
+> Branch atual: `bloc` | Versão: v0.2
 > Atualizar este arquivo ao iniciar cada novo branch de SM.
 
 ---
 
-## 📦 Pacote utilizado
+## 📦 Pacotes utilizados
 
 ```yaml
-provider: ^6.1.5
+flutter_bloc: ^8.1.6
+equatable: ^2.0.7
 ```
 
 ---
 
-## 🧩 Como funciona o Provider
+## 🧩 Como funciona o BLoC/Cubit
 
-O **Provider** é um wrapper sobre o `InheritedWidget` do Flutter.
-Ele permite expor objetos na árvore de widgets e notificar reconstruções quando o estado muda.
+O **flutter_bloc** é baseado no padrão BLoC (Business Logic Component).
+O **Cubit** é a versão simplificada do BLoC — sem eventos explícitos, apenas métodos que chamam `emit()`.
 
 ### Peças fundamentais
 
 | Peça | Papel |
 |------|-------|
-| `ChangeNotifier` | Classe base dos providers — guarda o estado e expõe `notifyListeners()` |
-| `ChangeNotifierProvider` | Cria e injeta o provider na árvore de widgets |
-| `MultiProvider` | Registra todos os providers de uma vez no `main.dart` |
-| `context.watch<T>()` | Assina o provider — reconstrói o widget quando o estado muda |
-| `context.read<T>()` | Acessa o provider **sem** assinar — usado em callbacks/ações |
-| `context.select<T, R>()` | Assina apenas um campo específico — evita reconstruções desnecessárias |
+| `Cubit<S>` | Classe base — guarda o estado e expõe métodos que chamam `emit(novoState)` |
+| `BlocProvider` | Cria e injeta o cubit na árvore de widgets |
+| `MultiBlocProvider` | Registra todos os cubits de uma vez no `main.dart` |
+| `BlocBuilder<C, S>` | Reconstrói o widget quando o cubit emite novo estado |
+| `context.watch<C>()` | Retorna o cubit e reconstrói quando ele emite |
+| `context.read<C>()` | Acessa o cubit **sem** assinar — usado em callbacks/ações |
+| `BlocProvider.value` | Passa um cubit existente para um sub-contexto (ex: modal bottom sheet) |
+
+### Diferença entre Cubit e BLoC puro
+
+| Cubit | BLoC |
+|-------|------|
+| Métodos públicos chamam `emit()` diretamente | Recebe eventos (`add(Evento)`) e os mapeia em estados |
+| Mais simples, menos boilerplate | Mais explícito, melhor para fluxos complexos |
+| Usado nesta versão | Usado quando há múltiplos caminhos de resposta a um evento |
 
 ---
 
-## 🗂️ Providers do app
+## 🗂️ Cubits do app
 
-### `LayoutModeProvider` — `lib/core/state/layout_mode_provider.dart`
-Controla o modo ativo do app (Instagram ou TikTok).
+### `LayoutModeCubit` — `lib/core/state/layout_mode_cubit.dart`
+Estado: `AppMode` (enum direto como state — sem classe wrapper)
 
 ```dart
 // Estado
-AppMode _mode = AppMode.instagram;
+AppMode (state) = instagram | tiktok
 
 // Ações
 void toggle()              // alterna entre os dois modos
 void setMode(AppMode mode) // define um modo específico
 
-// Getters
+// Getters computados
 bool get isInstagram
 bool get isTikTok
 ```
@@ -52,35 +62,35 @@ bool get isTikTok
 
 ---
 
-### `FeedProvider` — `lib/features/feed/state/feed_provider.dart`
-Gerencia a lista de posts do feed.
+### `FeedCubit` — `lib/features/feed/state/feed_cubit.dart`
+Estado: `FeedState`
 
 ```dart
-// Estado
-List<PostModel> _posts
-bool _isLoading
+// FeedState
+List<PostModel> posts
+bool isLoading
 
-// Ações
+// Ações do cubit
 void toggleLike(String postId)     // curte/descurte um post
 void updatePost(PostModel updated) // sincroniza post após comentário
 ```
 
 **Recebe:** `FeedRepository` via construtor.
-**Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`.
+**Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`, `_SideActions` (TikTok), sheets de comentários.
 
 ---
 
-### `ProfileProvider` — `lib/features/profile/state/profile_provider.dart`
-Gerencia o perfil do usuário visualizado e seus posts.
+### `ProfileCubit` — `lib/features/profile/state/profile_cubit.dart`
+Estado: `ProfileState`
 
 ```dart
-// Estado
-UserModel? _currentUser  // usuário logado
-UserModel? _viewedUser   // perfil em exibição
-List<PostModel> _posts
-bool _isLoading
+// ProfileState
+UserModel? currentUser
+UserModel? viewedUser
+List<PostModel> posts
+bool isLoading
 
-// Ações
+// Ações do cubit
 void loadUser(String userId) // carrega perfil de outro usuário
 void toggleFollow()          // segue/deixa de seguir
 ```
@@ -90,22 +100,20 @@ void toggleFollow()          // segue/deixa de seguir
 
 ---
 
-### `SearchProvider` — `lib/features/search/state/search_provider.dart`
-Gerencia o estado da busca e o grid de exploração.
+### `SearchCubit` — `lib/features/search/state/search_cubit.dart`
+Estado: `SearchState`
 
 ```dart
-// Estado
-String _query
-List<PostModel> _explore      // grid inicial (sem busca ativa)
-List<PostModel> _postResults  // resultados de posts
-List<UserModel> _userResults  // resultados de usuários
+// SearchState
+String query
+List<PostModel> explore
+List<PostModel> postResults
+List<UserModel> userResults
+bool get hasQuery  // getter derivado
 
-// Ações
-void search(String query) // executa busca
-void clear()              // limpa busca
-
-// Getter derivado
-bool get hasQuery
+// Ações do cubit
+void search(String query)
+void clear()
 ```
 
 **Recebe:** `SearchRepository` via construtor.
@@ -113,17 +121,17 @@ bool get hasQuery
 
 ---
 
-### `CommentsProvider` — `lib/features/comments/state/comments_provider.dart`
-Gerencia os comentários do post aberto.
+### `CommentsCubit` — `lib/features/comments/state/comments_cubit.dart`
+Estado: `CommentsState`
 
 ```dart
-// Estado
-PostModel? _post
-List<CommentModel> _comments
+// CommentsState
+PostModel? post
+List<CommentModel> comments
 
-// Ações
-void loadPost(PostModel post)   // carrega comentários de um post
-PostModel? addComment({...})    // adiciona comentário e retorna post atualizado
+// Ações do cubit
+void loadPost(PostModel post)      // carrega comentários de um post
+PostModel? addComment({...})       // adiciona comentário e retorna post atualizado
 ```
 
 **Recebe:** `CommentsRepository` via construtor.
@@ -134,13 +142,13 @@ PostModel? addComment({...})    // adiciona comentário e retorna post atualizad
 ## 🔌 Registro em `main.dart`
 
 ```dart
-MultiProvider(
+MultiBlocProvider(
   providers: [
-    ChangeNotifierProvider(create: (_) => LayoutModeProvider()),
-    ChangeNotifierProvider(create: (_) => FeedProvider(FeedRepository())),
-    ChangeNotifierProvider(create: (_) => ProfileProvider(ProfileRepository())),
-    ChangeNotifierProvider(create: (_) => SearchProvider(SearchRepository())),
-    ChangeNotifierProvider(create: (_) => CommentsProvider(CommentsRepository())),
+    BlocProvider(create: (_) => LayoutModeCubit()),
+    BlocProvider(create: (_) => FeedCubit(FeedRepository())),
+    BlocProvider(create: (_) => ProfileCubit(ProfileRepository())),
+    BlocProvider(create: (_) => SearchCubit(SearchRepository())),
+    BlocProvider(create: (_) => CommentsCubit(CommentsRepository())),
   ],
   child: const _AppRoot(),
 )
@@ -151,14 +159,27 @@ MultiProvider(
 ## 🔁 Padrão de uso na UI
 
 ```dart
-// Leitura reativa (reconstrói ao mudar)
-final posts = context.watch<FeedProvider>().posts;
+// Leitura reativa com BlocBuilder (rebuilda quando o estado muda)
+BlocBuilder<FeedCubit, FeedState>(
+  builder: (context, state) {
+    return ListView.builder(itemCount: state.posts.length, ...);
+  },
+)
 
-// Leitura seletiva (reconstrói só se isInstagram mudar)
-final isInstagram = context.select<LayoutModeProvider, bool>((p) => p.isInstagram);
+// Leitura reativa inline (equivalente ao watch do Provider)
+final state = context.watch<SearchCubit>().state;
+
+// Leitura seletiva (evita rebuilds desnecessários)
+final isInstagram = context.select<LayoutModeCubit, bool>((c) => c.isInstagram);
 
 // Ação (sem reconstrução)
-context.read<FeedProvider>().toggleLike(post.id);
+context.read<FeedCubit>().toggleLike(post.id);
+
+// Passar cubit para modal bottom sheet
+BlocProvider.value(
+  value: context.read<CommentsCubit>(),
+  child: const _CommentsSheet(),
+)
 ```
 
 ---
@@ -170,16 +191,16 @@ MockData (core/mock/)
     ↓
 Repository (data/) — Dart puro, sem SM
     ↓
-Provider (state/) — recebe repository, guarda estado, expõe via getters
+Cubit (state/) — recebe repository, guarda estado via emit(), expõe via state
     ↓
-Widget (instagram/ ou tiktok/) — consome via context.watch / context.read
+Widget (instagram/ ou tiktok/) — consome via BlocBuilder ou context.watch/read
 ```
 
 ---
 
 ## ⚠️ Lembrete para próximos branches
 
-Ao iniciar um novo branch de SM (BLoC, Riverpod, GetX, MobX):
+Ao iniciar um novo branch de SM (Riverpod, GetX, MobX):
 
 1. **Copiar este arquivo** como base
 2. **Atualizar o cabeçalho** (branch, versão, pacote)

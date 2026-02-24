@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../state/feed_provider.dart';
+import '../state/feed_cubit.dart';
+import '../state/feed_state.dart';
 import 'widgets/tiktok_post_item.dart';
 
 class TikTokFeedScreen extends StatefulWidget {
@@ -31,11 +32,9 @@ class _TikTokFeedScreenState extends State<TikTokFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<FeedProvider>(
-      builder: (_, feedProvider, __) {
-        final posts = feedProvider.posts;
-
-        if (posts.isEmpty) {
+    return BlocBuilder<FeedCubit, FeedState>(
+      builder: (_, state) {
+        if (state.posts.isEmpty) {
           return const ColoredBox(
             color: Colors.black,
             child: Center(
@@ -50,11 +49,11 @@ class _TikTokFeedScreenState extends State<TikTokFeedScreen> {
         return PageView.builder(
           controller: _pageController,
           scrollDirection: Axis.vertical,
-          itemCount: posts.length,
+          itemCount: state.posts.length,
           onPageChanged: (index) => setState(() => _currentPage = index),
           itemBuilder: (_, index) {
             return TikTokPostItem(
-              post: posts[index],
+              post: state.posts[index],
               isActive: index == _currentPage,
             );
           },
