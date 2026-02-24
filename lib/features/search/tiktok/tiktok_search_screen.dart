@@ -1,22 +1,22 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_cubit.dart';
+import '../state/search_notifier.dart';
 import '../state/search_state.dart';
 
-class TikTokSearchScreen extends StatefulWidget {
+class TikTokSearchScreen extends ConsumerStatefulWidget {
   const TikTokSearchScreen({super.key});
 
   @override
-  State<TikTokSearchScreen> createState() => _TikTokSearchScreenState();
+  ConsumerState<TikTokSearchScreen> createState() => _TikTokSearchScreenState();
 }
 
-class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
+class _TikTokSearchScreenState extends ConsumerState<TikTokSearchScreen> {
   final _controller = TextEditingController();
 
   @override
@@ -27,7 +27,7 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<SearchCubit>().state;
+    final state = ref.watch(searchProvider);
 
     return Scaffold(
       backgroundColor: TikTokColors.background,
@@ -36,10 +36,10 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
         titleSpacing: 12,
         title: _TikTokSearchField(
           controller: _controller,
-          onChanged: (q) => context.read<SearchCubit>().search(q),
+          onChanged: (q) => ref.read(searchProvider.notifier).search(q),
           onClear: () {
             _controller.clear();
-            context.read<SearchCubit>().clear();
+            ref.read(searchProvider.notifier).clear();
           },
         ),
       ),

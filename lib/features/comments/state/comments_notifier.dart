@@ -1,20 +1,26 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/comments_repository.dart';
 import '../../feed/domain/post_model.dart';
 import 'comments_state.dart';
 
-class CommentsCubit extends Cubit<CommentsState> {
+final commentsRepositoryProvider = Provider<CommentsRepository>((_) => CommentsRepository());
+
+final commentsProvider = StateNotifierProvider<CommentsNotifier, CommentsState>(
+  (ref) => CommentsNotifier(ref.watch(commentsRepositoryProvider)),
+);
+
+class CommentsNotifier extends StateNotifier<CommentsState> {
   final CommentsRepository _repository;
 
-  CommentsCubit(this._repository) : super(const CommentsState());
+  CommentsNotifier(this._repository) : super(const CommentsState());
 
   /// Carrega os comentários de um post
   void loadPost(PostModel post) {
     final comments = _repository.getComments(post);
-    emit(CommentsState(post: post, comments: comments));
+    state = CommentsState(post: post, comments: comments);
   }
 
-  /// Adiciona um comentário e retorna o post atualizado (para sincronizar com FeedCubit)
+  /// Adiciona um comentário e retorna o post atualizado (para sincronizar com FeedNotifier)
   PostModel? addComment({
     required String userId,
     required String username,
@@ -29,10 +35,10 @@ class CommentsCubit extends Cubit<CommentsState> {
       text: text,
     );
 
-    emit(CommentsState(
+    state = CommentsState(
       post: updated,
       comments: List<CommentModel>.from(updated.comments),
-    ));
+    );
 
     return updated;
   }

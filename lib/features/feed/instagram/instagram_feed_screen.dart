@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../state/feed_cubit.dart';
-import '../state/feed_state.dart';
+import '../state/feed_notifier.dart';
 import 'widgets/instagram_post_card.dart';
 
-class InstagramFeedScreen extends StatelessWidget {
+class InstagramFeedScreen extends ConsumerWidget {
   const InstagramFeedScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(feedProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -28,27 +29,20 @@ class InstagramFeedScreen extends StatelessWidget {
           SizedBox(width: 12),
         ],
       ),
-      body: BlocBuilder<FeedCubit, FeedState>(
-        builder: (_, state) {
-          if (state.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state.posts.isEmpty) {
-            return const Center(
-              child: Text(
-                'Nenhum post no feed.',
-                style: TextStyle(color: InstagramColors.textSecondary),
-              ),
-            );
-          }
-
-          return ListView.builder(
-            itemCount: state.posts.length,
-            itemBuilder: (_, index) => InstagramPostCard(post: state.posts[index]),
-          );
-        },
-      ),
+      body: state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : state.posts.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Nenhum post no feed.',
+                    style: TextStyle(color: InstagramColors.textSecondary),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: state.posts.length,
+                  itemBuilder: (_, index) =>
+                      InstagramPostCard(post: state.posts[index]),
+                ),
     );
   }
 }

@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/feed_cubit.dart';
-import '../state/feed_state.dart';
+import '../state/feed_notifier.dart';
 import 'widgets/tiktok_post_item.dart';
 
-class TikTokFeedScreen extends StatefulWidget {
+class TikTokFeedScreen extends ConsumerStatefulWidget {
   const TikTokFeedScreen({super.key});
 
   @override
-  State<TikTokFeedScreen> createState() => _TikTokFeedScreenState();
+  ConsumerState<TikTokFeedScreen> createState() => _TikTokFeedScreenState();
 }
 
-class _TikTokFeedScreenState extends State<TikTokFeedScreen> {
+class _TikTokFeedScreenState extends ConsumerState<TikTokFeedScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
@@ -32,31 +31,29 @@ class _TikTokFeedScreenState extends State<TikTokFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<FeedCubit, FeedState>(
-      builder: (_, state) {
-        if (state.posts.isEmpty) {
-          return const ColoredBox(
-            color: Colors.black,
-            child: Center(
-              child: Text(
-                'Nenhum post.',
-                style: TextStyle(color: Colors.white54),
-              ),
-            ),
-          );
-        }
+    final state = ref.watch(feedProvider);
 
-        return PageView.builder(
-          controller: _pageController,
-          scrollDirection: Axis.vertical,
-          itemCount: state.posts.length,
-          onPageChanged: (index) => setState(() => _currentPage = index),
-          itemBuilder: (_, index) {
-            return TikTokPostItem(
-              post: state.posts[index],
-              isActive: index == _currentPage,
-            );
-          },
+    if (state.posts.isEmpty) {
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Text(
+            'Nenhum post.',
+            style: TextStyle(color: Colors.white54),
+          ),
+        ),
+      );
+    }
+
+    return PageView.builder(
+      controller: _pageController,
+      scrollDirection: Axis.vertical,
+      itemCount: state.posts.length,
+      onPageChanged: (index) => setState(() => _currentPage = index),
+      itemBuilder: (_, index) {
+        return TikTokPostItem(
+          post: state.posts[index],
+          isActive: index == _currentPage,
         );
       },
     );

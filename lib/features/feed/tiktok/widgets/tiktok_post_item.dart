@@ -1,14 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../comments/state/comments_cubit.dart';
+import '../../../comments/state/comments_notifier.dart';
 import '../../../comments/state/comments_state.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_cubit.dart';
-import '../../state/feed_state.dart';
+import '../../state/feed_notifier.dart';
 import 'tiktok_video_player.dart';
 
 class TikTokPostItem extends StatelessWidget {
@@ -109,13 +108,19 @@ class _BottomGradient extends StatelessWidget {
 // Ações laterais (direita) — avatar, curtir, comentar, compartilhar
 // ---------------------------------------------------------------------------
 
-class _SideActions extends StatelessWidget {
+class _SideActions extends ConsumerWidget {
   const _SideActions({required this.post});
 
   final PostModel post;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feedState = ref.watch(feedProvider);
+    final current = feedState.posts.firstWhere(
+      (p) => p.id == post.id,
+      orElse: () => post,
+    );
+
     return Column(
       children: [
         // Avatar com botão "+"
@@ -145,19 +150,11 @@ class _SideActions extends StatelessWidget {
         const SizedBox(height: 24),
 
         // Curtir
-        BlocBuilder<FeedCubit, FeedState>(
-          builder: (context, feedState) {
-            final current = feedState.posts.firstWhere(
-              (p) => p.id == post.id,
-              orElse: () => post,
-            );
-            return _ActionButton(
-              icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
-              label: _formatCount(current.likes),
-              color: current.isLiked ? TikTokColors.primary : Colors.white,
-              onTap: () => context.read<FeedCubit>().toggleLike(post.id),
-            );
-          },
+        _ActionButton(
+          icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
+          label: _formatCount(current.likes),
+          color: current.isLiked ? TikTokColors.primary : Colors.white,
+          onTap: () => ref.read(feedProvider.notifier).toggleLike(post.id),
         ),
         const SizedBox(height: 16),
 
@@ -166,7 +163,7 @@ class _SideActions extends StatelessWidget {
           icon: Icons.chat_bubble_outlined,
           label: _formatCount(post.comments.length),
           color: Colors.white,
-          onTap: () => _openComments(context),
+          onTap: () => _openComments(context, ref),
         ),
         const SizedBox(height: 16),
 
@@ -181,8 +178,8 @@ class _SideActions extends StatelessWidget {
     );
   }
 
-  void _openComments(BuildContext context) {
-    context.read<CommentsCubit>().loadPost(post);
+  void _openComments(BuildContext context, WidgetRef ref) {
+    ref.read(commentsProvider.notifier).loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -190,10 +187,7 @@ class _SideActions extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
-      builder: (_) => BlocProvider.value(
-        value: context.read<CommentsCubit>(),
-        child: const _TikTokCommentsSheet(),
-      ),
+      builder: (_) => const _TikTokCommentsSheet(),
     );
   }
 
@@ -275,14 +269,15 @@ class _BottomInfo extends StatelessWidget {
 // Bottom sheet de comentários — estilo TikTok
 // ---------------------------------------------------------------------------
 
-class _TikTokCommentsSheet extends StatefulWidget {
+class _TikTokCommentsSheet extends ConsumerStatefulWidget {
   const _TikTokCommentsSheet();
 
   @override
-  State<_TikTokCommentsSheet> createState() => _TikTokCommentsSheetState();
+  ConsumerState<_TikTokCommentsSheet> createState() =>
+      _TikTokCommentsSheetState();
 }
 
-class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
+class _TikTokCommentsSheetState extends ConsumerState<_TikTokCommentsSheet> {
   final _controller = TextEditingController();
 
   @override
@@ -293,7 +288,7 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<CommentsCubit>().state;
+    final state = ref.watch(commentsProvider);
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -402,13 +397,14 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
                   onPressed: () {
                     final text = _controller.text.trim();
                     if (text.isEmpty) return;
-                    final updated = context.read<CommentsCubit>().addComment(
+                    final updated =
+                        ref.read(commentsProvider.notifier).addComment(
                       userId: 'u1',
                       username: 'ana.lima',
                       text: text,
                     );
                     if (updated != null) {
-                      context.read<FeedCubit>().updatePost(updated);
+                      ref.read(feedProvider.notifier).updatePost(updated);
                     }
                     _controller.clear();
                   },

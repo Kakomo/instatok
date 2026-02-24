@@ -1,22 +1,23 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_cubit.dart';
+import '../state/search_notifier.dart';
 import '../state/search_state.dart';
 
-class InstagramSearchScreen extends StatefulWidget {
+class InstagramSearchScreen extends ConsumerStatefulWidget {
   const InstagramSearchScreen({super.key});
 
   @override
-  State<InstagramSearchScreen> createState() => _InstagramSearchScreenState();
+  ConsumerState<InstagramSearchScreen> createState() =>
+      _InstagramSearchScreenState();
 }
 
-class _InstagramSearchScreenState extends State<InstagramSearchScreen> {
+class _InstagramSearchScreenState extends ConsumerState<InstagramSearchScreen> {
   final _controller = TextEditingController();
 
   @override
@@ -27,17 +28,17 @@ class _InstagramSearchScreenState extends State<InstagramSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<SearchCubit>().state;
+    final state = ref.watch(searchProvider);
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 12,
         title: _SearchField(
           controller: _controller,
-          onChanged: (q) => context.read<SearchCubit>().search(q),
+          onChanged: (q) => ref.read(searchProvider.notifier).search(q),
           onClear: () {
             _controller.clear();
-            context.read<SearchCubit>().clear();
+            ref.read(searchProvider.notifier).clear();
           },
         ),
       ),

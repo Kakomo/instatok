@@ -1,19 +1,25 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/feed_repository.dart';
 import '../domain/post_model.dart';
 import 'feed_state.dart';
 
-class FeedCubit extends Cubit<FeedState> {
+final feedRepositoryProvider = Provider<FeedRepository>((_) => FeedRepository());
+
+final feedProvider = StateNotifierProvider<FeedNotifier, FeedState>(
+  (ref) => FeedNotifier(ref.watch(feedRepositoryProvider)),
+);
+
+class FeedNotifier extends StateNotifier<FeedState> {
   final FeedRepository _repository;
 
-  FeedCubit(this._repository) : super(const FeedState(posts: [])) {
+  FeedNotifier(this._repository) : super(const FeedState(posts: [])) {
     _load();
   }
 
   void _load() {
-    emit(state.copyWith(isLoading: true));
+    state = state.copyWith(isLoading: true);
     final posts = _repository.getFeed();
-    emit(FeedState(posts: posts));
+    state = FeedState(posts: posts);
   }
 
   void toggleLike(String postId) {
@@ -22,15 +28,15 @@ class FeedCubit extends Cubit<FeedState> {
 
     final updated = List<PostModel>.from(state.posts)
       ..[index] = _repository.toggleLike(state.posts[index]);
-    emit(state.copyWith(posts: updated));
+    state = state.copyWith(posts: updated);
   }
 
-  /// Atualiza um post (ex: após adicionar comentário via CommentsCubit)
+  /// Atualiza um post (ex: após adicionar comentário via CommentsNotifier)
   void updatePost(PostModel updated) {
     final index = state.posts.indexWhere((p) => p.id == updated.id);
     if (index == -1) return;
 
     final posts = List<PostModel>.from(state.posts)..[index] = updated;
-    emit(state.copyWith(posts: posts));
+    state = state.copyWith(posts: posts);
   }
 }

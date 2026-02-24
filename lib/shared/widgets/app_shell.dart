@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/state/layout_mode_cubit.dart';
+import '../../core/state/layout_mode_notifier.dart';
 import '../../core/theme/app_colors.dart';
 
 // Placeholders — serão substituídos nas Fases 5-8
@@ -12,14 +12,14 @@ import '../../features/search/tiktok/tiktok_search_screen.dart';
 import '../../features/profile/instagram/instagram_profile_screen.dart';
 import '../../features/profile/tiktok/tiktok_profile_screen.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   int _currentIndex = 0;
 
   // Telas por modo — a aba ativa é preservada na troca
@@ -37,7 +37,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isInstagram = context.watch<LayoutModeCubit>().isInstagram;
+    final isInstagram = ref.watch(layoutModeProvider) == AppMode.instagram;
 
     final screens = isInstagram ? _instagramScreens : _tiktokScreens;
 

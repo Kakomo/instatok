@@ -1,80 +1,78 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
-import '../../../core/state/layout_mode_cubit.dart';
+import '../../../core/state/layout_mode_notifier.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
-import '../state/profile_cubit.dart';
+import '../state/profile_notifier.dart';
 import '../state/profile_state.dart';
 
-class InstagramProfileScreen extends StatelessWidget {
+class InstagramProfileScreen extends ConsumerWidget {
   const InstagramProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<ProfileCubit, ProfileState>(
-      builder: (_, state) {
-        final user = state.viewedUser;
-        final posts = state.posts;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(profileProvider);
+    final user = state.viewedUser;
+    final posts = state.posts;
 
-        if (user == null) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    if (user == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(user.username, style: InstagramTypography.username),
-            actions: [
-              // Botão de alternância de modo
-              GestureDetector(
-                onTap: () => context.read<LayoutModeCubit>().toggle(),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: InstagramColors.border),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'TikTok',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: InstagramColors.textPrimary,
-                    ),
-                  ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(user.username, style: InstagramTypography.username),
+        actions: [
+          // Botão de alternância de modo
+          GestureDetector(
+            onTap: () => ref.read(layoutModeProvider.notifier).toggle(),
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border.all(color: InstagramColors.border),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                'TikTok',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: InstagramColors.textPrimary,
                 ),
               ),
-              const Icon(Icons.add_box_outlined, size: 24),
-              const SizedBox(width: 16),
-              const Icon(Icons.menu, size: 24),
-              const SizedBox(width: 12),
-            ],
+            ),
           ),
-          body: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _ProfileHeader(
-                  user: user,
-                  postCount: posts.length,
-                  onFollowTap: () => context.read<ProfileCubit>().toggleFollow(),
-                ),
-              ),
-              // Separador de abas (só grid por enquanto)
-              const SliverToBoxAdapter(child: _TabBar()),
-              SliverPadding(
-                padding: const EdgeInsets.all(1.5),
-                sliver: _PostGrid(posts: posts),
-              ),
-            ],
+          const Icon(Icons.add_box_outlined, size: 24),
+          const SizedBox(width: 16),
+          const Icon(Icons.menu, size: 24),
+          const SizedBox(width: 12),
+        ],
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: _ProfileHeader(
+              user: user,
+              postCount: posts.length,
+              onFollowTap: () =>
+                  ref.read(profileProvider.notifier).toggleFollow(),
+            ),
           ),
-        );
-      },
+          // Separador de abas (só grid por enquanto)
+          const SliverToBoxAdapter(child: _TabBar()),
+          SliverPadding(
+            padding: const EdgeInsets.all(1.5),
+            sliver: _PostGrid(posts: posts),
+          ),
+        ],
+      ),
     );
   }
 }

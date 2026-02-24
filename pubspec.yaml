@@ -33,9 +33,8 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
-  # Gerenciamento de estado — v0.2
-  flutter_bloc: ^8.1.6
-  equatable: ^2.0.7
+  # Gerenciamento de estado — v0.3
+  flutter_riverpod: ^2.6.1
 
   # Reprodução de vídeo
   video_player: ^2.9.2

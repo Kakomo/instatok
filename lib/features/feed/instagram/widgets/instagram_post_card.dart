@@ -1,13 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../features/comments/state/comments_cubit.dart';
+import '../../../../features/comments/state/comments_notifier.dart';
 import '../../../../features/comments/state/comments_state.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_cubit.dart';
+import '../../state/feed_notifier.dart';
 import 'instagram_video_player.dart';
 
 class InstagramPostCard extends StatelessWidget {
@@ -102,20 +102,20 @@ class _Media extends StatelessWidget {
 // Barra de ações — curtir, comentar, compartilhar, salvar
 // ---------------------------------------------------------------------------
 
-class _Actions extends StatelessWidget {
+class _Actions extends ConsumerWidget {
   const _Actions({required this.post});
 
   final PostModel post;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
           // Curtir
           GestureDetector(
-            onTap: () => context.read<FeedCubit>().toggleLike(post.id),
+            onTap: () => ref.read(feedProvider.notifier).toggleLike(post.id),
             child: Icon(
               post.isLiked ? Icons.favorite : Icons.favorite_border,
               size: 26,
@@ -125,7 +125,7 @@ class _Actions extends StatelessWidget {
           const SizedBox(width: 16),
           // Comentar
           GestureDetector(
-            onTap: () => _openComments(context),
+            onTap: () => _openComments(context, ref),
             child: const Icon(
               Icons.chat_bubble_outline,
               size: 24,
@@ -151,18 +151,15 @@ class _Actions extends StatelessWidget {
     );
   }
 
-  void _openComments(BuildContext context) {
-    context.read<CommentsCubit>().loadPost(post);
+  void _openComments(BuildContext context, WidgetRef ref) {
+    ref.read(commentsProvider.notifier).loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
-      builder: (_) => BlocProvider.value(
-        value: context.read<CommentsCubit>(),
-        child: const _CommentsSheet(),
-      ),
+      builder: (_) => const _CommentsSheet(),
     );
   }
 }
@@ -235,14 +232,14 @@ class _LikesCaption extends StatelessWidget {
 // Bottom sheet de comentários (inline, sem rota)
 // ---------------------------------------------------------------------------
 
-class _CommentsSheet extends StatefulWidget {
+class _CommentsSheet extends ConsumerStatefulWidget {
   const _CommentsSheet();
 
   @override
-  State<_CommentsSheet> createState() => _CommentsSheetState();
+  ConsumerState<_CommentsSheet> createState() => _CommentsSheetState();
 }
 
-class _CommentsSheetState extends State<_CommentsSheet> {
+class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final _controller = TextEditingController();
 
   @override
@@ -253,7 +250,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final comments = context.watch<CommentsCubit>().state.comments;
+    final comments = ref.watch(commentsProvider).comments;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -287,13 +284,13 @@ class _CommentsSheetState extends State<_CommentsSheet> {
             onSend: () {
               final text = _controller.text.trim();
               if (text.isEmpty) return;
-              final updated = context.read<CommentsCubit>().addComment(
+              final updated = ref.read(commentsProvider.notifier).addComment(
                 userId: 'u1',
                 username: 'ana.lima',
                 text: text,
               );
               if (updated != null) {
-                context.read<FeedCubit>().updatePost(updated);
+                ref.read(feedProvider.notifier).updatePost(updated);
               }
               _controller.clear();
             },

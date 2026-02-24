@@ -1,5 +1,5 @@
 # Gerenciamento de Estado — instaTok
-> Branch atual: `bloc` | Versão: v0.2
+> Branch atual: `riverpod` | Versão: v0.3
 > Atualizar este arquivo ao iniciar cada novo branch de SM.
 
 ---
@@ -7,45 +7,54 @@
 ## 📦 Pacotes utilizados
 
 ```yaml
-flutter_bloc: ^8.1.6
-equatable: ^2.0.7
+flutter_riverpod: ^2.6.1
 ```
 
 ---
 
-## 🧩 Como funciona o BLoC/Cubit
+## 🧩 Como funciona o Riverpod
 
-O **flutter_bloc** é baseado no padrão BLoC (Business Logic Component).
-O **Cubit** é a versão simplificada do BLoC — sem eventos explícitos, apenas métodos que chamam `emit()`.
+O **flutter_riverpod** é um gerenciamento de estado baseado em **providers reativos globais**.
+Não depende de `BuildContext` para acessar estado — usa `WidgetRef ref` nos widgets.
 
 ### Peças fundamentais
 
 | Peça | Papel |
 |------|-------|
-| `Cubit<S>` | Classe base — guarda o estado e expõe métodos que chamam `emit(novoState)` |
-| `BlocProvider` | Cria e injeta o cubit na árvore de widgets |
-| `MultiBlocProvider` | Registra todos os cubits de uma vez no `main.dart` |
-| `BlocBuilder<C, S>` | Reconstrói o widget quando o cubit emite novo estado |
-| `context.watch<C>()` | Retorna o cubit e reconstrói quando ele emite |
-| `context.read<C>()` | Acessa o cubit **sem** assinar — usado em callbacks/ações |
-| `BlocProvider.value` | Passa um cubit existente para um sub-contexto (ex: modal bottom sheet) |
+| `StateNotifier<S>` | Classe base — guarda o estado e o altera via `state = novoState` |
+| `StateNotifierProvider<N, S>` | Expõe o notifier e seu estado como provider global |
+| `Provider<T>` | Provider simples para dependências (ex: repositórios) |
+| `ProviderScope` | Wrapper obrigatório na raiz do app — substitui `MultiBlocProvider` |
+| `ConsumerWidget` | Widget que recebe `WidgetRef ref` no `build` — substitui `StatelessWidget` |
+| `ConsumerStatefulWidget` | Equivalente de `StatefulWidget` com acesso ao `ref` |
+| `ConsumerState<T>` | State de `ConsumerStatefulWidget` — possui `ref` como campo |
+| `ref.watch(provider)` | Leitura reativa — reconstrói o widget quando o estado muda |
+| `ref.read(provider.notifier)` | Acesso ao notifier **sem** assinar — usado em callbacks/ações |
 
-### Diferença entre Cubit e BLoC puro
+### Diferença entre Riverpod e BLoC
 
-| Cubit | BLoC |
-|-------|------|
-| Métodos públicos chamam `emit()` diretamente | Recebe eventos (`add(Evento)`) e os mapeia em estados |
-| Mais simples, menos boilerplate | Mais explícito, melhor para fluxos complexos |
-| Usado nesta versão | Usado quando há múltiplos caminhos de resposta a um evento |
+| BLoC (Cubit) | Riverpod (StateNotifier) |
+|---|---|
+| `context.watch<XCubit>().state` | `ref.watch(xProvider)` |
+| `context.read<XCubit>().method()` | `ref.read(xProvider.notifier).method()` |
+| `BlocBuilder<C, S>(builder: ...)` | `ref.watch(provider)` no build do `ConsumerWidget` |
+| `BlocProvider.value` no modal | Desnecessário — providers são globais |
+| `MultiBlocProvider` em main.dart | `ProviderScope` em main.dart |
+| `Cubit<S>` com `emit()` | `StateNotifier<S>` com `state =` |
 
 ---
 
-## 🗂️ Cubits do app
+## 🗂️ Notifiers do app
 
-### `LayoutModeCubit` — `lib/core/state/layout_mode_cubit.dart`
+### `LayoutModeNotifier` — `lib/core/state/layout_mode_notifier.dart`
 Estado: `AppMode` (enum direto como state — sem classe wrapper)
 
 ```dart
+// Provider global
+final layoutModeProvider = StateNotifierProvider<LayoutModeNotifier, AppMode>(
+  (_) => LayoutModeNotifier(),
+);
+
 // Estado
 AppMode (state) = instagram | tiktok
 
@@ -53,7 +62,7 @@ AppMode (state) = instagram | tiktok
 void toggle()              // alterna entre os dois modos
 void setMode(AppMode mode) // define um modo específico
 
-// Getters computados
+// Getters computados (no notifier)
 bool get isInstagram
 bool get isTikTok
 ```
@@ -62,48 +71,64 @@ bool get isTikTok
 
 ---
 
-### `FeedCubit` — `lib/features/feed/state/feed_cubit.dart`
+### `FeedNotifier` — `lib/features/feed/state/feed_notifier.dart`
 Estado: `FeedState`
 
 ```dart
+// Providers
+final feedRepositoryProvider = Provider<FeedRepository>((_) => FeedRepository());
+final feedProvider = StateNotifierProvider<FeedNotifier, FeedState>(
+  (ref) => FeedNotifier(ref.watch(feedRepositoryProvider)),
+);
+
 // FeedState
 List<PostModel> posts
 bool isLoading
 
-// Ações do cubit
+// Ações do notifier
 void toggleLike(String postId)     // curte/descurte um post
 void updatePost(PostModel updated) // sincroniza post após comentário
 ```
 
-**Recebe:** `FeedRepository` via construtor.
 **Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`, `_SideActions` (TikTok), sheets de comentários.
 
 ---
 
-### `ProfileCubit` — `lib/features/profile/state/profile_cubit.dart`
+### `ProfileNotifier` — `lib/features/profile/state/profile_notifier.dart`
 Estado: `ProfileState`
 
 ```dart
+// Providers
+final profileRepositoryProvider = Provider<ProfileRepository>((_) => ProfileRepository());
+final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileState>(
+  (ref) => ProfileNotifier(ref.watch(profileRepositoryProvider)),
+);
+
 // ProfileState
 UserModel? currentUser
 UserModel? viewedUser
 List<PostModel> posts
 bool isLoading
 
-// Ações do cubit
+// Ações do notifier
 void loadUser(String userId) // carrega perfil de outro usuário
 void toggleFollow()          // segue/deixa de seguir
 ```
 
-**Recebe:** `ProfileRepository` via construtor.
 **Usado em:** `InstagramProfileScreen`, `TikTokProfileScreen`.
 
 ---
 
-### `SearchCubit` — `lib/features/search/state/search_cubit.dart`
+### `SearchNotifier` — `lib/features/search/state/search_notifier.dart`
 Estado: `SearchState`
 
 ```dart
+// Providers
+final searchRepositoryProvider = Provider<SearchRepository>((_) => SearchRepository());
+final searchProvider = StateNotifierProvider<SearchNotifier, SearchState>(
+  (ref) => SearchNotifier(ref.watch(searchRepositoryProvider)),
+);
+
 // SearchState
 String query
 List<PostModel> explore
@@ -111,30 +136,34 @@ List<PostModel> postResults
 List<UserModel> userResults
 bool get hasQuery  // getter derivado
 
-// Ações do cubit
+// Ações do notifier
 void search(String query)
 void clear()
 ```
 
-**Recebe:** `SearchRepository` via construtor.
 **Usado em:** `InstagramSearchScreen`, `TikTokSearchScreen`.
 
 ---
 
-### `CommentsCubit` — `lib/features/comments/state/comments_cubit.dart`
+### `CommentsNotifier` — `lib/features/comments/state/comments_notifier.dart`
 Estado: `CommentsState`
 
 ```dart
+// Providers
+final commentsRepositoryProvider = Provider<CommentsRepository>((_) => CommentsRepository());
+final commentsProvider = StateNotifierProvider<CommentsNotifier, CommentsState>(
+  (ref) => CommentsNotifier(ref.watch(commentsRepositoryProvider)),
+);
+
 // CommentsState
 PostModel? post
 List<CommentModel> comments
 
-// Ações do cubit
+// Ações do notifier
 void loadPost(PostModel post)      // carrega comentários de um post
 PostModel? addComment({...})       // adiciona comentário e retorna post atualizado
 ```
 
-**Recebe:** `CommentsRepository` via construtor.
 **Usado em:** bottom sheet de comentários (Instagram e TikTok).
 
 ---
@@ -142,44 +171,51 @@ PostModel? addComment({...})       // adiciona comentário e retorna post atuali
 ## 🔌 Registro em `main.dart`
 
 ```dart
-MultiBlocProvider(
-  providers: [
-    BlocProvider(create: (_) => LayoutModeCubit()),
-    BlocProvider(create: (_) => FeedCubit(FeedRepository())),
-    BlocProvider(create: (_) => ProfileCubit(ProfileRepository())),
-    BlocProvider(create: (_) => SearchCubit(SearchRepository())),
-    BlocProvider(create: (_) => CommentsCubit(CommentsRepository())),
-  ],
-  child: const _AppRoot(),
-)
+void main() {
+  runApp(const ProviderScope(child: InstatokApp()));
+}
 ```
+
+Não há registro explícito de providers — eles são top-level e criados sob demanda pelo Riverpod.
 
 ---
 
 ## 🔁 Padrão de uso na UI
 
 ```dart
-// Leitura reativa com BlocBuilder (rebuilda quando o estado muda)
-BlocBuilder<FeedCubit, FeedState>(
-  builder: (context, state) {
+// Widget reativo — substitui StatelessWidget
+class MeuWidget extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Leitura reativa (rebuilda quando o estado muda)
+    final state = ref.watch(feedProvider);
+
+    // Ação (sem reconstrução)
+    ref.read(feedProvider.notifier).toggleLike(post.id);
+
     return ListView.builder(itemCount: state.posts.length, ...);
-  },
-)
+  }
+}
 
-// Leitura reativa inline (equivalente ao watch do Provider)
-final state = context.watch<SearchCubit>().state;
+// Widget com estado local — substitui StatefulWidget
+class MeuWidgetComEstado extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<MeuWidgetComEstado> createState() => _State();
+}
 
-// Leitura seletiva (evita rebuilds desnecessários)
-final isInstagram = context.select<LayoutModeCubit, bool>((c) => c.isInstagram);
+class _State extends ConsumerState<MeuWidgetComEstado> {
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(searchProvider); // ref disponível no ConsumerState
+    return ...;
+  }
+}
 
-// Ação (sem reconstrução)
-context.read<FeedCubit>().toggleLike(post.id);
-
-// Passar cubit para modal bottom sheet
-BlocProvider.value(
-  value: context.read<CommentsCubit>(),
-  child: const _CommentsSheet(),
-)
+// Modal bottom sheet — sem BlocProvider.value (providers são globais)
+showModalBottomSheet(
+  context: context,
+  builder: (_) => const _CommentsSheet(), // acessa ref.watch internamente
+);
 ```
 
 ---
@@ -191,16 +227,16 @@ MockData (core/mock/)
     ↓
 Repository (data/) — Dart puro, sem SM
     ↓
-Cubit (state/) — recebe repository, guarda estado via emit(), expõe via state
+StateNotifier (state/) — recebe repository via Provider, guarda estado via state=, expõe via StateNotifierProvider
     ↓
-Widget (instagram/ ou tiktok/) — consome via BlocBuilder ou context.watch/read
+Widget (instagram/ ou tiktok/) — consome via ref.watch / ref.read em ConsumerWidget
 ```
 
 ---
 
 ## ⚠️ Lembrete para próximos branches
 
-Ao iniciar um novo branch de SM (Riverpod, GetX, MobX):
+Ao iniciar um novo branch de SM (GetX, MobX):
 
 1. **Copiar este arquivo** como base
 2. **Atualizar o cabeçalho** (branch, versão, pacote)

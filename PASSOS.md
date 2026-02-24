@@ -1,29 +1,29 @@
-# Plano: v0.2 — BLoC | Refatoração da camada state/
-> Iniciado em: Fevereiro 2026
-> Versão: v0.2 (BLoC)
-
----
+# Plano: v0.3 — Riverpod | Refatoração da camada state/
+> Iniciado em: 2026-02-24
+> Versão: v0.3 (Riverpod)
 
 ## ✅ Passos Concluídos
-
-- [x] 0 — Criar branch `bloc` a partir de `provider`
-- [x] 1 — Atualizar `pubspec.yaml`: remover `provider`, adicionar `flutter_bloc` + `equatable`; rodar `flutter pub get`
-- [x] 2 — Refatorar `core/state/`: `LayoutModeProvider` → `LayoutModeCubit`
-- [x] 3 — Refatorar `features/feed/state/`: `FeedProvider` → `FeedCubit` + `FeedState`
-- [x] 4 — Refatorar `features/profile/state/`: `ProfileProvider` → `ProfileCubit` + `ProfileState`
-- [x] 5 — Refatorar `features/search/state/`: `SearchProvider` → `SearchCubit` + `SearchState`
-- [x] 6 — Refatorar `features/comments/state/`: `CommentsProvider` → `CommentsCubit` + `CommentsState`
-- [x] 7 — Atualizar `main.dart`: `MultiProvider` → `MultiBlocProvider`
-- [x] 8 — Atualizar referências na UI (`context.watch<XProvider>()` → `BlocBuilder` / `context.watch<XCubit>().state`)
-- [x] 9 — Atualizar `GERENCIAMENTO.md` para o BLoC
+- [x] 0 — Criar branch `riverpod` a partir de `bloc`
+- [x] 1 — Atualizar pubspec.yaml (remover flutter_bloc/equatable, adicionar flutter_riverpod ^2.6.1)
+- [x] 2 — Criar notifiers em state/ (layout_mode, feed, profile, search, comments)
+- [x] 3 — Deletar cubits e providers v0.1 de state/
+- [x] 4 — Atualizar main.dart (MultiBlocProvider → ProviderScope)
+- [x] 5 — Atualizar app_shell.dart (ConsumerStatefulWidget)
+- [x] 6 — Atualizar instagram_feed_screen.dart
+- [x] 7 — Atualizar instagram_post_card.dart (actions + comments sheet)
+- [x] 8 — Atualizar tiktok_feed_screen.dart
+- [x] 9 — Atualizar tiktok_post_item.dart (side actions + comments sheet)
+- [x] 10 — Atualizar instagram_profile_screen.dart
+- [x] 11 — Atualizar tiktok_profile_screen.dart
+- [x] 12 — Atualizar instagram_search_screen.dart
+- [x] 13 — Atualizar tiktok_search_screen.dart
+- [x] 14 — Atualizar GERENCIAMENTO.md
 
 ## 🔲 Passos Pendentes
+- [ ] 15 — Commit
 
-- [ ] 10 — Commit e push do branch `bloc`
-
----
-
-## 📝 Contexto (para retomar se sessão cair)
-**v0.2 quase concluída.** Refatoração de state/ completa.
-Cubits criados, main.dart e toda a UI atualizados. Provider removido.
+## 📝 Contexto
+Refatoração completa. Todos os Cubits viram StateNotifiers. Todo BlocBuilder/
+context.watch virou ref.watch em ConsumerWidget/ConsumerStatefulWidget.
+BlocProvider.value nos modais foi removido (providers são globais no Riverpod).
 Falta apenas o commit final.
