@@ -72,6 +72,19 @@ v0.1 — Provider | Estrutura base + dados mockados + app funcional completo
 
 ---
 
+## 📄 GERENCIAMENTO.md — LEMBRETE OBRIGATÓRIO
+
+Ao iniciar qualquer novo branch de gerenciamento de estado (v0.2, v0.3...):
+
+1. **Atualizar o cabeçalho** do `GERENCIAMENTO.md` (branch, versão, pacote)
+2. **Reescrever cada provider/cubit/notifier** com o nome, API e padrão de uso do novo SM
+3. **Manter a seção "Fluxo de dados"** — ela é invariante entre versões
+4. **Commitar** junto com o primeiro commit de código da nova versão
+
+O arquivo serve como documentação viva e ponto de referência para quem abre o branch pela primeira vez.
+
+---
+
 ## 🔄 O QUE MUDA NA v0.2 (BLoC)
 
 > Leia antes de iniciar a refatoração BLoC.
