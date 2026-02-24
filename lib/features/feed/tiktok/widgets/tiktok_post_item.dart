@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../comments/state/comments_controller.dart';
+import '../../../comments/state/comments_store.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_controller.dart';
+import '../../state/feed_store.dart';
 import 'tiktok_video_player.dart';
 
 class TikTokPostItem extends StatelessWidget {
@@ -57,7 +57,6 @@ class _Media extends StatelessWidget {
     if (post.mediaType == MediaType.video) {
       return TikTokVideoPlayer(url: post.mediaUrl, isActive: isActive);
     }
-
     return CachedNetworkImage(
       imageUrl: post.mediaUrl,
       fit: BoxFit.cover,
@@ -71,7 +70,7 @@ class _Media extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Gradiente escuro na parte inferior
+// Gradiente
 // ---------------------------------------------------------------------------
 
 class _BottomGradient extends StatelessWidget {
@@ -96,7 +95,7 @@ class _BottomGradient extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Ações laterais (direita) — avatar, curtir, comentar, compartilhar
+// Ações laterais (direita)
 // ---------------------------------------------------------------------------
 
 class _SideActions extends StatelessWidget {
@@ -106,8 +105,6 @@ class _SideActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final feedC = Get.find<FeedController>();
-
     return Column(
       children: [
         // Avatar com botão "+"
@@ -137,8 +134,8 @@ class _SideActions extends StatelessWidget {
         const SizedBox(height: 24),
 
         // Curtir — reage ao like
-        Obx(() {
-          final current = feedC.posts.firstWhere(
+        Observer(builder: (_) {
+          final current = feedStore.posts.firstWhere(
             (p) => p.id == post.id,
             orElse: () => post,
           );
@@ -146,7 +143,7 @@ class _SideActions extends StatelessWidget {
             icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
             label: _formatCount(current.likes),
             color: current.isLiked ? TikTokColors.primary : Colors.white,
-            onTap: () => feedC.toggleLike(post.id),
+            onTap: () => feedStore.toggleLike(post.id),
           );
         }),
         const SizedBox(height: 16),
@@ -172,7 +169,7 @@ class _SideActions extends StatelessWidget {
   }
 
   void _openComments(BuildContext context) {
-    Get.find<CommentsController>().loadPost(post);
+    commentsStore.loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -220,7 +217,7 @@ class _ActionButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Info inferior (esquerda) — username + legenda
+// Info inferior
 // ---------------------------------------------------------------------------
 
 class _BottomInfo extends StatelessWidget {
@@ -279,8 +276,6 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final commentsC = Get.find<CommentsController>();
-
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
       minChildSize: 0.4,
@@ -301,58 +296,63 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
               ),
             ),
           ),
-          Obx(() => Text(
-                '${commentsC.comments.length} comentários',
-                style: TikTokTypography.username,
-              )),
+          Observer(
+            builder: (_) => Text(
+              '${commentsStore.comments.length} comentários',
+              style: TikTokTypography.username,
+            ),
+          ),
           const SizedBox(height: 8),
           const Divider(height: 1, color: TikTokColors.border),
           Expanded(
-            child: Obx(() => commentsC.comments.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Nenhum comentário ainda.',
-                      style: TextStyle(color: TikTokColors.textSecondary),
+            child: Observer(
+              builder: (_) => commentsStore.comments.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Nenhum comentário ainda.',
+                        style: TextStyle(color: TikTokColors.textSecondary),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: scrollController,
+                      itemCount: commentsStore.comments.length,
+                      itemBuilder: (_, i) {
+                        final c = commentsStore.comments[i];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 16,
+                                backgroundColor: TikTokColors.surface,
+                                child: Text(
+                                  c.username[0].toUpperCase(),
+                                  style:
+                                      const TextStyle(color: Colors.white),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(c.username,
+                                        style: TikTokTypography.username),
+                                    const SizedBox(height: 2),
+                                    Text(c.text,
+                                        style: TikTokTypography.caption),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  )
-                : ListView.builder(
-                    controller: scrollController,
-                    itemCount: commentsC.comments.length,
-                    itemBuilder: (_, i) {
-                      final c = commentsC.comments[i];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              radius: 16,
-                              backgroundColor: TikTokColors.surface,
-                              child: Text(
-                                c.username[0].toUpperCase(),
-                                style:
-                                    const TextStyle(color: Colors.white),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(c.username,
-                                      style: TikTokTypography.username),
-                                  const SizedBox(height: 2),
-                                  Text(c.text,
-                                      style: TikTokTypography.caption),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  )),
+            ),
           ),
           const Divider(height: 1, color: TikTokColors.border),
           Padding(
@@ -387,14 +387,12 @@ class _TikTokCommentsSheetState extends State<_TikTokCommentsSheet> {
                   onPressed: () {
                     final text = _controller.text.trim();
                     if (text.isEmpty) return;
-                    final updated = commentsC.addComment(
+                    final updated = commentsStore.addComment(
                       userId: 'u1',
                       username: 'ana.lima',
                       text: text,
                     );
-                    if (updated != null) {
-                      Get.find<FeedController>().updatePost(updated);
-                    }
+                    if (updated != null) feedStore.updatePost(updated);
                     _controller.clear();
                   },
                   icon: const Icon(Icons.send, color: TikTokColors.primary),

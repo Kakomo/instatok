@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_controller.dart';
+import '../state/search_store.dart';
 
 class InstagramSearchScreen extends StatefulWidget {
   const InstagramSearchScreen({super.key});
@@ -26,26 +26,26 @@ class _InstagramSearchScreenState extends State<InstagramSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppSearchController>();
-
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 12,
         title: _SearchField(
           controller: _controller,
-          onChanged: (q) => c.search(q),
+          onChanged: (q) => searchStore.search(q),
           onClear: () {
             _controller.clear();
-            c.clear();
+            searchStore.clear();
           },
         ),
       ),
-      body: Obx(() => c.hasQuery
-          ? _SearchResults(
-              postResults: c.postResults,
-              userResults: c.userResults,
-            )
-          : _ExploreGrid(posts: c.explore)),
+      body: Observer(
+        builder: (_) => searchStore.hasQuery
+            ? _SearchResults(
+                postResults: searchStore.postResults,
+                userResults: searchStore.userResults,
+              )
+            : _ExploreGrid(posts: searchStore.explore),
+      ),
     );
   }
 }

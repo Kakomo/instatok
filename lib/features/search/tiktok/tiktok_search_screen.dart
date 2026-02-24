@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_controller.dart';
+import '../state/search_store.dart';
 
 class TikTokSearchScreen extends StatefulWidget {
   const TikTokSearchScreen({super.key});
@@ -26,8 +26,6 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppSearchController>();
-
     return Scaffold(
       backgroundColor: TikTokColors.background,
       appBar: AppBar(
@@ -35,19 +33,21 @@ class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
         titleSpacing: 12,
         title: _TikTokSearchField(
           controller: _controller,
-          onChanged: (q) => c.search(q),
+          onChanged: (q) => searchStore.search(q),
           onClear: () {
             _controller.clear();
-            c.clear();
+            searchStore.clear();
           },
         ),
       ),
-      body: Obx(() => c.hasQuery
-          ? _TikTokSearchResults(
-              postResults: c.postResults,
-              userResults: c.userResults,
-            )
-          : _TikTokExplore(posts: c.explore)),
+      body: Observer(
+        builder: (_) => searchStore.hasQuery
+            ? _TikTokSearchResults(
+                postResults: searchStore.postResults,
+                userResults: searchStore.userResults,
+              )
+            : _TikTokExplore(posts: searchStore.explore),
+      ),
     );
   }
 }

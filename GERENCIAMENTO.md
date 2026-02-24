@@ -1,5 +1,5 @@
 # Gerenciamento de Estado — instaTok
-> Branch atual: `getx` | Versão: v0.4
+> Branch atual: `mobx` | Versão: v0.5
 > Atualizar este arquivo ao iniciar cada novo branch de SM.
 
 ---
@@ -7,145 +7,187 @@
 ## 📦 Pacotes utilizados
 
 ```yaml
-get: ^4.6.6
+# dependências
+mobx: ^2.4.2
+flutter_mobx: ^2.2.1
+
+# dev_dependencies
+build_runner: ^2.4.14
+mobx_codegen: ^2.7.1
 ```
 
 ---
 
-## 🧩 Como funciona o GetX
+## 🧩 Como funciona o MobX
 
-O **get** é um ecossistema completo: gerenciamento de estado, navegação e injeção de dependências.
-O estado reativo usa variáveis `.obs` que notificam automaticamente os `Obx(() => ...)` que as observam.
+O **MobX** usa um sistema reativo baseado em observables e reactions.
+Variáveis `@observable` notificam automaticamente os `Observer(builder:)` que as leram.
+O código dos stores é parcialmente gerado via codegen (`build_runner`).
 
 ### Peças fundamentais
 
 | Peça | Papel |
 |------|-------|
-| `GetxController` | Classe base — contém variáveis `.obs` e métodos de lógica |
-| `.obs` | Torna qualquer valor reativo (`RxInt`, `RxList`, `Rxn<T>`, etc.) |
-| `Obx(() => widget)` | Reconstrói o widget quando qualquer `.obs` lido dentro dele muda |
-| `Get.put(controller)` | Registra e cria uma instância do controller |
-| `Get.find<C>()` | Recupera a instância já registrada de um controller |
-| `GetMaterialApp` | Substitui `MaterialApp` — habilita navegação e DI do GetX |
-| `onInit()` | Hook chamado automaticamente após o controller ser criado |
+| `@observable` | Declara uma variável reativa — qualquer leitura dentro de `Observer` cria um tracking |
+| `@action` | Marca um método que modifica observables — agrupa mudanças em uma transação |
+| `@computed` | Getter derivado de observables — recalculado automaticamente quando dependências mudam |
+| `ObservableList<T>` | Lista reativa — operações de mutação notificam observers |
+| `Observer(builder: (_) => ...)` | Widget que observa e reconstrói quando qualquer observable lido muda |
+| `part '*.g.dart'` | Inclui o código gerado pelo `mobx_codegen` |
+| Instâncias top-level | Stores declarados como `final feedStore = FeedStore(...)` — acessados por import direto |
 
-### Diferença entre GetX e Riverpod
+### Diferença entre GetX e MobX
 
-| Riverpod | GetX |
+| GetX | MobX |
 |---|---|
-| `StateNotifier<S>` + `StateNotifierProvider` | `GetxController` com variáveis `.obs` |
-| `state = novoState` (imutável) | `variavel.value = novoValue` (mutável) |
-| `ref.watch(provider)` | `Obx(() => controller.variavel.value)` |
-| `ref.read(provider.notifier).method()` | `Get.find<Controller>().method()` |
-| `ConsumerWidget` / `ConsumerStatefulWidget` | `StatelessWidget` / `StatefulWidget` normais |
-| `ProviderScope` na raiz | `Get.put()` antes de `runApp()` |
-| Classes de State separadas (`*_state.dart`) | Sem State class — variáveis diretamente no controller |
+| `GetxController` com `.obs` | Classe abstrata `_Store` com `@observable` |
+| `Obx(() => widget)` | `Observer(builder: (_) => widget)` |
+| `Get.find<C>().variavel.value` | `store.variavel` (sem `.value`) |
+| `Get.find<C>().method()` | `store.method()` (import direto) |
+| `Get.put()` antes de `runApp()` | Instâncias top-level, sem registro |
+| Sem codegen | Requer `dart run build_runner build` |
+| `GetMaterialApp` | `MaterialApp` normal |
 
 ---
 
-## 🗂️ Controllers do app
+## 🗂️ Stores do app
 
-### `LayoutModeController` — `lib/core/state/layout_mode_controller.dart`
+### `LayoutModeStore` — `lib/core/state/layout_mode_store.dart`
 
 ```dart
-// Variáveis reativas
-final _mode = AppMode.instagram.obs  // Rx<AppMode>
+// Instância global
+final layoutModeStore = LayoutModeStore();
 
-// Getters computados
-bool get isInstagram
-bool get isTikTok
+// Observables
+@observable AppMode mode = AppMode.instagram
 
-// Ações
-void toggle()
-void setMode(AppMode m)
+// Computed
+@computed bool get isInstagram
+@computed bool get isTikTok
+
+// Actions
+@action void toggle()
+@action void setMode(AppMode m)
 ```
 
 **Usado em:** `InstatokApp` (tema), `AppShell` (nav bar), botão de alternância no AppBar.
 
 ---
 
-### `FeedController` — `lib/features/feed/state/feed_controller.dart`
+### `FeedStore` — `lib/features/feed/state/feed_store.dart`
 
 ```dart
-// Variáveis reativas
-final posts = <PostModel>[].obs      // RxList<PostModel>
-final isLoading = false.obs          // RxBool
+// Instância global
+final feedStore = FeedStore(FeedRepository());
 
-// Ações
-void toggleLike(String postId)
-void updatePost(PostModel updated)
+// Observables
+@observable ObservableList<PostModel> posts
+@observable bool isLoading
+
+// Actions
+@action void toggleLike(String postId)
+@action void updatePost(PostModel updated)
 ```
 
 **Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`, `_SideActions`, sheets de comentários.
 
 ---
 
-### `ProfileController` — `lib/features/profile/state/profile_controller.dart`
+### `ProfileStore` — `lib/features/profile/state/profile_store.dart`
 
 ```dart
-// Variáveis reativas
-final currentUser = Rxn<UserModel>()  // Rxn<UserModel> (nullable)
-final viewedUser = Rxn<UserModel>()
-final posts = <PostModel>[].obs
-final isLoading = false.obs
+// Instância global
+final profileStore = ProfileStore(ProfileRepository());
 
-// Ações
-void loadUser(String userId)
-void toggleFollow()
+// Observables
+@observable UserModel? currentUser
+@observable UserModel? viewedUser
+@observable ObservableList<PostModel> posts
+@observable bool isLoading
+
+// Actions
+@action void loadUser(String userId)
+@action void toggleFollow()
 ```
 
 **Usado em:** `InstagramProfileScreen`, `TikTokProfileScreen`.
 
 ---
 
-### `AppSearchController` — `lib/features/search/state/search_controller.dart`
-> Renomeado para evitar conflito com `SearchController` do Flutter (material.dart).
+### `SearchStore` — `lib/features/search/state/search_store.dart`
 
 ```dart
-// Variáveis reativas
-final query = ''.obs
-final explore = <PostModel>[].obs
-final postResults = <PostModel>[].obs
-final userResults = <UserModel>[].obs
+// Instância global
+final searchStore = SearchStore(SearchRepository());
 
-// Getter computado
-bool get hasQuery
+// Observables
+@observable String query
+@observable ObservableList<PostModel> explore
+@observable ObservableList<PostModel> postResults
+@observable ObservableList<UserModel> userResults
 
-// Ações
-void search(String q)
-void clear()
+// Computed
+@computed bool get hasQuery
+
+// Actions
+@action void search(String q)
+@action void clear()
 ```
 
 **Usado em:** `InstagramSearchScreen`, `TikTokSearchScreen`.
 
 ---
 
-### `CommentsController` — `lib/features/comments/state/comments_controller.dart`
+### `CommentsStore` — `lib/features/comments/state/comments_store.dart`
 
 ```dart
-// Variáveis reativas
-final post = Rxn<PostModel>()
-final comments = <CommentModel>[].obs
+// Instância global
+final commentsStore = CommentsStore();
 
-// Ações
-void loadPost(PostModel p)
-PostModel? addComment({...})
+// Observables
+@observable PostModel? post
+@observable ObservableList<CommentModel> comments
+
+// Actions
+@action void loadPost(PostModel p)
+@action PostModel? addComment({String userId, String username, String text})
 ```
 
 **Usado em:** bottom sheet de comentários (Instagram e TikTok).
 
 ---
 
-## 🔌 Registro em `main.dart`
+## 🔧 Geração de código
+
+Após criar ou modificar um store, rode:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
+
+Isso gera os arquivos `*.g.dart` com os mixins `_$Store` que implementam o sistema reativo.
+
+---
+
+## 🔌 Inicialização em `main.dart`
 
 ```dart
+// Sem registro — stores são instâncias top-level criadas no import
 void main() {
-  Get.put(LayoutModeController());
-  Get.put(FeedController(FeedRepository()));
-  Get.put(ProfileController(ProfileRepository()));
-  Get.put(AppSearchController(SearchRepository()));
-  Get.put(CommentsController(CommentsRepository()));
   runApp(const InstatokApp());
+}
+
+// InstatokApp usa Observer para reagir ao modo
+class InstatokApp extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return Observer(builder: (_) {
+      final isInstagram = layoutModeStore.isInstagram;
+      return MaterialApp(
+        theme: isInstagram ? AppTheme.instagram : AppTheme.tiktok,
+        home: const AppShell(),
+      );
+    });
+  }
 }
 ```
 
@@ -154,39 +196,42 @@ void main() {
 ## 🔁 Padrão de uso na UI
 
 ```dart
-// Widget normal — sem ConsumerWidget
+// Widget normal — sem ConsumerWidget nem Get.find
 class MeuWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<FeedController>();
-
     // Parte reativa — rebuilda quando posts muda
-    return Obx(() => ListView.builder(
-      itemCount: c.posts.length,
-      itemBuilder: (_, i) => PostCard(post: c.posts[i]),
-    ));
+    return Observer(builder: (_) {
+      return ListView.builder(
+        itemCount: feedStore.posts.length,
+        itemBuilder: (_, i) => PostCard(post: feedStore.posts[i]),
+      );
+    });
   }
 }
 
-// Ação (sem Obx — não precisa ser reativo)
-Get.find<FeedController>().toggleLike(post.id);
+// Ação (fora de Observer — não precisa ser reativo)
+feedStore.toggleLike(post.id);
 
 // Widget com estado local — StatefulWidget normal
 class SearchScreen extends StatefulWidget { ... }
 class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppSearchController>();
     return Scaffold(
-      body: Obx(() => c.hasQuery ? _Results(...) : _Explore(...)),
+      body: Observer(
+        builder: (_) => searchStore.hasQuery
+            ? _Results(...)
+            : _Explore(...),
+      ),
     );
   }
 }
 
-// Modal bottom sheet — controllers globais, sem wrapper necessário
+// Modal bottom sheet — stores globais, sem wrapper necessário
 showModalBottomSheet(
   context: context,
-  builder: (_) => const _CommentsSheet(), // Get.find funciona aqui
+  builder: (_) => const _CommentsSheet(), // import direto funciona aqui
 );
 ```
 
@@ -199,16 +244,16 @@ MockData (core/mock/)
     ↓
 Repository (data/) — Dart puro, sem SM
     ↓
-GetxController (state/) — variáveis .obs + lógica
+Store (state/) — @observable + @action + @computed
     ↓
-Widget (instagram/ ou tiktok/) — Obx(() => ...) observa variáveis .obs
+Widget (instagram/ ou tiktok/) — Observer(builder:) observa @observables
 ```
 
 ---
 
 ## ⚠️ Lembrete para próximos branches
 
-Ao iniciar um novo branch de SM (MobX):
+Ao iniciar um novo branch de SM:
 
 1. **Copiar este arquivo** como base
 2. **Atualizar o cabeçalho** (branch, versão, pacote)

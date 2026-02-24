@@ -1,24 +1,22 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
-import '../../../core/state/layout_mode_controller.dart';
+import '../../../core/state/layout_mode_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../domain/user_model.dart';
-import '../state/profile_controller.dart';
+import '../state/profile_store.dart';
 
 class TikTokProfileScreen extends StatelessWidget {
   const TikTokProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<ProfileController>();
-
-    return Obx(() {
-      final user = c.viewedUser.value;
-      final posts = c.posts;
+    return Observer(builder: (_) {
+      final user = profileStore.viewedUser;
+      final posts = profileStore.posts;
 
       if (user == null) {
         return const Scaffold(
@@ -36,7 +34,7 @@ class TikTokProfileScreen extends StatelessWidget {
           title: Text(user.username, style: TikTokTypography.username),
           actions: [
             GestureDetector(
-              onTap: () => Get.find<LayoutModeController>().toggle(),
+              onTap: () => layoutModeStore.toggle(),
               child: Container(
                 margin: const EdgeInsets.only(right: 8),
                 padding:
@@ -65,7 +63,7 @@ class TikTokProfileScreen extends StatelessWidget {
               child: _TikTokProfileHeader(
                 user: user,
                 postCount: posts.length,
-                onFollowTap: () => c.toggleFollow(),
+                onFollowTap: () => profileStore.toggleFollow(),
               ),
             ),
             const SliverToBoxAdapter(child: _TikTokTabBar()),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
-import '../../core/state/layout_mode_controller.dart';
+import '../../core/state/layout_mode_store.dart';
 import '../../core/theme/app_colors.dart';
 
 import '../../features/feed/instagram/instagram_feed_screen.dart';
@@ -35,8 +35,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final isInstagram = Get.find<LayoutModeController>().isInstagram;
+    return Observer(builder: (_) {
+      final isInstagram = layoutModeStore.isInstagram;
       final screens = isInstagram ? _instagramScreens : _tiktokScreens;
 
       return Scaffold(

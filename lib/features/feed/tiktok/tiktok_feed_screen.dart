@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
-import '../state/feed_controller.dart';
+import '../state/feed_store.dart';
 import 'widgets/tiktok_post_item.dart';
 
 class TikTokFeedScreen extends StatefulWidget {
@@ -30,31 +30,31 @@ class _TikTokFeedScreenState extends State<TikTokFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<FeedController>();
-
-    return Obx(() {
-      if (c.posts.isEmpty) {
-        return const ColoredBox(
-          color: Colors.black,
-          child: Center(
-            child: Text(
-              'Nenhum post.',
-              style: TextStyle(color: Colors.white54),
+    return Observer(
+      builder: (_) {
+        if (feedStore.posts.isEmpty) {
+          return const ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: Text(
+                'Nenhum post.',
+                style: TextStyle(color: Colors.white54),
+              ),
             ),
+          );
+        }
+
+        return PageView.builder(
+          controller: _pageController,
+          scrollDirection: Axis.vertical,
+          itemCount: feedStore.posts.length,
+          onPageChanged: (index) => setState(() => _currentPage = index),
+          itemBuilder: (_, index) => TikTokPostItem(
+            post: feedStore.posts[index],
+            isActive: index == _currentPage,
           ),
         );
-      }
-
-      return PageView.builder(
-        controller: _pageController,
-        scrollDirection: Axis.vertical,
-        itemCount: c.posts.length,
-        onPageChanged: (index) => setState(() => _currentPage = index),
-        itemBuilder: (_, index) => TikTokPostItem(
-          post: c.posts[index],
-          isActive: index == _currentPage,
-        ),
-      );
-    });
+      },
+    );
   }
 }
