@@ -1,5 +1,5 @@
 # Gerenciamento de Estado — instaTok
-> Branch atual: `riverpod` | Versão: v0.3
+> Branch atual: `getx` | Versão: v0.4
 > Atualizar este arquivo ao iniciar cada novo branch de SM.
 
 ---
@@ -7,137 +7,112 @@
 ## 📦 Pacotes utilizados
 
 ```yaml
-flutter_riverpod: ^2.6.1
+get: ^4.6.6
 ```
 
 ---
 
-## 🧩 Como funciona o Riverpod
+## 🧩 Como funciona o GetX
 
-O **flutter_riverpod** é um gerenciamento de estado baseado em **providers reativos globais**.
-Não depende de `BuildContext` para acessar estado — usa `WidgetRef ref` nos widgets.
+O **get** é um ecossistema completo: gerenciamento de estado, navegação e injeção de dependências.
+O estado reativo usa variáveis `.obs` que notificam automaticamente os `Obx(() => ...)` que as observam.
 
 ### Peças fundamentais
 
 | Peça | Papel |
 |------|-------|
-| `StateNotifier<S>` | Classe base — guarda o estado e o altera via `state = novoState` |
-| `StateNotifierProvider<N, S>` | Expõe o notifier e seu estado como provider global |
-| `Provider<T>` | Provider simples para dependências (ex: repositórios) |
-| `ProviderScope` | Wrapper obrigatório na raiz do app — substitui `MultiBlocProvider` |
-| `ConsumerWidget` | Widget que recebe `WidgetRef ref` no `build` — substitui `StatelessWidget` |
-| `ConsumerStatefulWidget` | Equivalente de `StatefulWidget` com acesso ao `ref` |
-| `ConsumerState<T>` | State de `ConsumerStatefulWidget` — possui `ref` como campo |
-| `ref.watch(provider)` | Leitura reativa — reconstrói o widget quando o estado muda |
-| `ref.read(provider.notifier)` | Acesso ao notifier **sem** assinar — usado em callbacks/ações |
+| `GetxController` | Classe base — contém variáveis `.obs` e métodos de lógica |
+| `.obs` | Torna qualquer valor reativo (`RxInt`, `RxList`, `Rxn<T>`, etc.) |
+| `Obx(() => widget)` | Reconstrói o widget quando qualquer `.obs` lido dentro dele muda |
+| `Get.put(controller)` | Registra e cria uma instância do controller |
+| `Get.find<C>()` | Recupera a instância já registrada de um controller |
+| `GetMaterialApp` | Substitui `MaterialApp` — habilita navegação e DI do GetX |
+| `onInit()` | Hook chamado automaticamente após o controller ser criado |
 
-### Diferença entre Riverpod e BLoC
+### Diferença entre GetX e Riverpod
 
-| BLoC (Cubit) | Riverpod (StateNotifier) |
+| Riverpod | GetX |
 |---|---|
-| `context.watch<XCubit>().state` | `ref.watch(xProvider)` |
-| `context.read<XCubit>().method()` | `ref.read(xProvider.notifier).method()` |
-| `BlocBuilder<C, S>(builder: ...)` | `ref.watch(provider)` no build do `ConsumerWidget` |
-| `BlocProvider.value` no modal | Desnecessário — providers são globais |
-| `MultiBlocProvider` em main.dart | `ProviderScope` em main.dart |
-| `Cubit<S>` com `emit()` | `StateNotifier<S>` com `state =` |
+| `StateNotifier<S>` + `StateNotifierProvider` | `GetxController` com variáveis `.obs` |
+| `state = novoState` (imutável) | `variavel.value = novoValue` (mutável) |
+| `ref.watch(provider)` | `Obx(() => controller.variavel.value)` |
+| `ref.read(provider.notifier).method()` | `Get.find<Controller>().method()` |
+| `ConsumerWidget` / `ConsumerStatefulWidget` | `StatelessWidget` / `StatefulWidget` normais |
+| `ProviderScope` na raiz | `Get.put()` antes de `runApp()` |
+| Classes de State separadas (`*_state.dart`) | Sem State class — variáveis diretamente no controller |
 
 ---
 
-## 🗂️ Notifiers do app
+## 🗂️ Controllers do app
 
-### `LayoutModeNotifier` — `lib/core/state/layout_mode_notifier.dart`
-Estado: `AppMode` (enum direto como state — sem classe wrapper)
+### `LayoutModeController` — `lib/core/state/layout_mode_controller.dart`
 
 ```dart
-// Provider global
-final layoutModeProvider = StateNotifierProvider<LayoutModeNotifier, AppMode>(
-  (_) => LayoutModeNotifier(),
-);
+// Variáveis reativas
+final _mode = AppMode.instagram.obs  // Rx<AppMode>
 
-// Estado
-AppMode (state) = instagram | tiktok
-
-// Ações
-void toggle()              // alterna entre os dois modos
-void setMode(AppMode mode) // define um modo específico
-
-// Getters computados (no notifier)
+// Getters computados
 bool get isInstagram
 bool get isTikTok
+
+// Ações
+void toggle()
+void setMode(AppMode m)
 ```
 
-**Usado em:** `_AppRoot` (tema), `AppShell` (nav bar), botão de alternância no AppBar.
+**Usado em:** `InstatokApp` (tema), `AppShell` (nav bar), botão de alternância no AppBar.
 
 ---
 
-### `FeedNotifier` — `lib/features/feed/state/feed_notifier.dart`
-Estado: `FeedState`
+### `FeedController` — `lib/features/feed/state/feed_controller.dart`
 
 ```dart
-// Providers
-final feedRepositoryProvider = Provider<FeedRepository>((_) => FeedRepository());
-final feedProvider = StateNotifierProvider<FeedNotifier, FeedState>(
-  (ref) => FeedNotifier(ref.watch(feedRepositoryProvider)),
-);
+// Variáveis reativas
+final posts = <PostModel>[].obs      // RxList<PostModel>
+final isLoading = false.obs          // RxBool
 
-// FeedState
-List<PostModel> posts
-bool isLoading
-
-// Ações do notifier
-void toggleLike(String postId)     // curte/descurte um post
-void updatePost(PostModel updated) // sincroniza post após comentário
+// Ações
+void toggleLike(String postId)
+void updatePost(PostModel updated)
 ```
 
-**Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`, `_SideActions` (TikTok), sheets de comentários.
+**Usado em:** `InstagramFeedScreen`, `TikTokFeedScreen`, `_SideActions`, sheets de comentários.
 
 ---
 
-### `ProfileNotifier` — `lib/features/profile/state/profile_notifier.dart`
-Estado: `ProfileState`
+### `ProfileController` — `lib/features/profile/state/profile_controller.dart`
 
 ```dart
-// Providers
-final profileRepositoryProvider = Provider<ProfileRepository>((_) => ProfileRepository());
-final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileState>(
-  (ref) => ProfileNotifier(ref.watch(profileRepositoryProvider)),
-);
+// Variáveis reativas
+final currentUser = Rxn<UserModel>()  // Rxn<UserModel> (nullable)
+final viewedUser = Rxn<UserModel>()
+final posts = <PostModel>[].obs
+final isLoading = false.obs
 
-// ProfileState
-UserModel? currentUser
-UserModel? viewedUser
-List<PostModel> posts
-bool isLoading
-
-// Ações do notifier
-void loadUser(String userId) // carrega perfil de outro usuário
-void toggleFollow()          // segue/deixa de seguir
+// Ações
+void loadUser(String userId)
+void toggleFollow()
 ```
 
 **Usado em:** `InstagramProfileScreen`, `TikTokProfileScreen`.
 
 ---
 
-### `SearchNotifier` — `lib/features/search/state/search_notifier.dart`
-Estado: `SearchState`
+### `AppSearchController` — `lib/features/search/state/search_controller.dart`
+> Renomeado para evitar conflito com `SearchController` do Flutter (material.dart).
 
 ```dart
-// Providers
-final searchRepositoryProvider = Provider<SearchRepository>((_) => SearchRepository());
-final searchProvider = StateNotifierProvider<SearchNotifier, SearchState>(
-  (ref) => SearchNotifier(ref.watch(searchRepositoryProvider)),
-);
+// Variáveis reativas
+final query = ''.obs
+final explore = <PostModel>[].obs
+final postResults = <PostModel>[].obs
+final userResults = <UserModel>[].obs
 
-// SearchState
-String query
-List<PostModel> explore
-List<PostModel> postResults
-List<UserModel> userResults
-bool get hasQuery  // getter derivado
+// Getter computado
+bool get hasQuery
 
-// Ações do notifier
-void search(String query)
+// Ações
+void search(String q)
 void clear()
 ```
 
@@ -145,23 +120,16 @@ void clear()
 
 ---
 
-### `CommentsNotifier` — `lib/features/comments/state/comments_notifier.dart`
-Estado: `CommentsState`
+### `CommentsController` — `lib/features/comments/state/comments_controller.dart`
 
 ```dart
-// Providers
-final commentsRepositoryProvider = Provider<CommentsRepository>((_) => CommentsRepository());
-final commentsProvider = StateNotifierProvider<CommentsNotifier, CommentsState>(
-  (ref) => CommentsNotifier(ref.watch(commentsRepositoryProvider)),
-);
+// Variáveis reativas
+final post = Rxn<PostModel>()
+final comments = <CommentModel>[].obs
 
-// CommentsState
-PostModel? post
-List<CommentModel> comments
-
-// Ações do notifier
-void loadPost(PostModel post)      // carrega comentários de um post
-PostModel? addComment({...})       // adiciona comentário e retorna post atualizado
+// Ações
+void loadPost(PostModel p)
+PostModel? addComment({...})
 ```
 
 **Usado em:** bottom sheet de comentários (Instagram e TikTok).
@@ -172,49 +140,53 @@ PostModel? addComment({...})       // adiciona comentário e retorna post atuali
 
 ```dart
 void main() {
-  runApp(const ProviderScope(child: InstatokApp()));
+  Get.put(LayoutModeController());
+  Get.put(FeedController(FeedRepository()));
+  Get.put(ProfileController(ProfileRepository()));
+  Get.put(AppSearchController(SearchRepository()));
+  Get.put(CommentsController(CommentsRepository()));
+  runApp(const InstatokApp());
 }
 ```
-
-Não há registro explícito de providers — eles são top-level e criados sob demanda pelo Riverpod.
 
 ---
 
 ## 🔁 Padrão de uso na UI
 
 ```dart
-// Widget reativo — substitui StatelessWidget
-class MeuWidget extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Leitura reativa (rebuilda quando o estado muda)
-    final state = ref.watch(feedProvider);
-
-    // Ação (sem reconstrução)
-    ref.read(feedProvider.notifier).toggleLike(post.id);
-
-    return ListView.builder(itemCount: state.posts.length, ...);
-  }
-}
-
-// Widget com estado local — substitui StatefulWidget
-class MeuWidgetComEstado extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<MeuWidgetComEstado> createState() => _State();
-}
-
-class _State extends ConsumerState<MeuWidgetComEstado> {
+// Widget normal — sem ConsumerWidget
+class MeuWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(searchProvider); // ref disponível no ConsumerState
-    return ...;
+    final c = Get.find<FeedController>();
+
+    // Parte reativa — rebuilda quando posts muda
+    return Obx(() => ListView.builder(
+      itemCount: c.posts.length,
+      itemBuilder: (_, i) => PostCard(post: c.posts[i]),
+    ));
   }
 }
 
-// Modal bottom sheet — sem BlocProvider.value (providers são globais)
+// Ação (sem Obx — não precisa ser reativo)
+Get.find<FeedController>().toggleLike(post.id);
+
+// Widget com estado local — StatefulWidget normal
+class SearchScreen extends StatefulWidget { ... }
+class _SearchScreenState extends State<SearchScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppSearchController>();
+    return Scaffold(
+      body: Obx(() => c.hasQuery ? _Results(...) : _Explore(...)),
+    );
+  }
+}
+
+// Modal bottom sheet — controllers globais, sem wrapper necessário
 showModalBottomSheet(
   context: context,
-  builder: (_) => const _CommentsSheet(), // acessa ref.watch internamente
+  builder: (_) => const _CommentsSheet(), // Get.find funciona aqui
 );
 ```
 
@@ -227,16 +199,16 @@ MockData (core/mock/)
     ↓
 Repository (data/) — Dart puro, sem SM
     ↓
-StateNotifier (state/) — recebe repository via Provider, guarda estado via state=, expõe via StateNotifierProvider
+GetxController (state/) — variáveis .obs + lógica
     ↓
-Widget (instagram/ ou tiktok/) — consome via ref.watch / ref.read em ConsumerWidget
+Widget (instagram/ ou tiktok/) — Obx(() => ...) observa variáveis .obs
 ```
 
 ---
 
 ## ⚠️ Lembrete para próximos branches
 
-Ao iniciar um novo branch de SM (GetX, MobX):
+Ao iniciar um novo branch de SM (MobX):
 
 1. **Copiar este arquivo** como base
 2. **Atualizar o cabeçalho** (branch, versão, pacote)

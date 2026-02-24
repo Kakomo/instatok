@@ -1,23 +1,21 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_notifier.dart';
-import '../state/search_state.dart';
+import '../state/search_controller.dart';
 
-class InstagramSearchScreen extends ConsumerStatefulWidget {
+class InstagramSearchScreen extends StatefulWidget {
   const InstagramSearchScreen({super.key});
 
   @override
-  ConsumerState<InstagramSearchScreen> createState() =>
-      _InstagramSearchScreenState();
+  State<InstagramSearchScreen> createState() => _InstagramSearchScreenState();
 }
 
-class _InstagramSearchScreenState extends ConsumerState<InstagramSearchScreen> {
+class _InstagramSearchScreenState extends State<InstagramSearchScreen> {
   final _controller = TextEditingController();
 
   @override
@@ -28,26 +26,26 @@ class _InstagramSearchScreenState extends ConsumerState<InstagramSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(searchProvider);
+    final c = Get.find<AppSearchController>();
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 12,
         title: _SearchField(
           controller: _controller,
-          onChanged: (q) => ref.read(searchProvider.notifier).search(q),
+          onChanged: (q) => c.search(q),
           onClear: () {
             _controller.clear();
-            ref.read(searchProvider.notifier).clear();
+            c.clear();
           },
         ),
       ),
-      body: state.hasQuery
+      body: Obx(() => c.hasQuery
           ? _SearchResults(
-              postResults: state.postResults,
-              userResults: state.userResults,
+              postResults: c.postResults,
+              userResults: c.userResults,
             )
-          : _ExploreGrid(posts: state.explore),
+          : _ExploreGrid(posts: c.explore)),
     );
   }
 }
@@ -102,7 +100,7 @@ class _SearchField extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Grid de explore (sem busca ativa)
+// Grid de explore
 // ---------------------------------------------------------------------------
 
 class _ExploreGrid extends StatelessWidget {
@@ -127,7 +125,6 @@ class _ExploreGrid extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Vídeos não têm thumbnail — exibe fundo escuro com ícone
             if (post.mediaType == MediaType.video)
               const ColoredBox(color: Color(0xFF1A1A1A))
             else
@@ -156,7 +153,7 @@ class _ExploreGrid extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Resultados de busca — usuários + posts
+// Resultados de busca
 // ---------------------------------------------------------------------------
 
 class _SearchResults extends StatelessWidget {
@@ -189,12 +186,10 @@ class _SearchResults extends StatelessWidget {
 
     return ListView(
       children: [
-        // Seção de usuários
         if (userResults.isNotEmpty) ...[
           const _SectionTitle(title: 'Contas'),
           ...userResults.map((u) => _UserTile(user: u)),
         ],
-        // Seção de posts
         if (postResults.isNotEmpty) ...[
           const _SectionTitle(title: 'Posts'),
           GridView.builder(
@@ -207,15 +202,12 @@ class _SearchResults extends StatelessWidget {
               mainAxisSpacing: 1.5,
             ),
             itemCount: postResults.length,
-            itemBuilder: (_, index) {
-              final post = postResults[index];
-              return CachedNetworkImage(
-                imageUrl: post.mediaUrl,
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: Color(0xFFEFEFEF)),
-              );
-            },
+            itemBuilder: (_, index) => CachedNetworkImage(
+              imageUrl: postResults[index].mediaUrl,
+              fit: BoxFit.cover,
+              placeholder: (_, __) =>
+                  const ColoredBox(color: Color(0xFFEFEFEF)),
+            ),
           ),
         ],
       ],

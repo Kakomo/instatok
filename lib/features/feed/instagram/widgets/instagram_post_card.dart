@@ -1,13 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../features/comments/state/comments_notifier.dart';
-import '../../../../features/comments/state/comments_state.dart';
+import '../../../../features/comments/state/comments_controller.dart';
 import '../../domain/post_model.dart';
-import '../../state/feed_notifier.dart';
+import '../../state/feed_controller.dart';
 import 'instagram_video_player.dart';
 
 class InstagramPostCard extends StatelessWidget {
@@ -45,19 +44,17 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
-          // Avatar
           CircleAvatar(
             radius: 16,
             backgroundImage: CachedNetworkImageProvider(post.userAvatarUrl),
             backgroundColor: InstagramColors.border,
           ),
           const SizedBox(width: 10),
-          // Username
           Expanded(
             child: Text(post.username, style: InstagramTypography.username),
           ),
-          // Mais opções
-          const Icon(Icons.more_horiz, size: 20, color: InstagramColors.iconDefault),
+          const Icon(Icons.more_horiz,
+              size: 20, color: InstagramColors.iconDefault),
         ],
       ),
     );
@@ -91,7 +88,8 @@ class _Media extends StatelessWidget {
         aspectRatio: 1,
         child: ColoredBox(
           color: Color(0xFFEFEFEF),
-          child: Icon(Icons.broken_image_outlined, color: InstagramColors.textSecondary),
+          child: Icon(Icons.broken_image_outlined,
+              color: InstagramColors.textSecondary),
         ),
       ),
     );
@@ -102,30 +100,32 @@ class _Media extends StatelessWidget {
 // Barra de ações — curtir, comentar, compartilhar, salvar
 // ---------------------------------------------------------------------------
 
-class _Actions extends ConsumerWidget {
+class _Actions extends StatelessWidget {
   const _Actions({required this.post});
 
   final PostModel post;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
           // Curtir
           GestureDetector(
-            onTap: () => ref.read(feedProvider.notifier).toggleLike(post.id),
+            onTap: () => Get.find<FeedController>().toggleLike(post.id),
             child: Icon(
               post.isLiked ? Icons.favorite : Icons.favorite_border,
               size: 26,
-              color: post.isLiked ? InstagramColors.like : InstagramColors.iconDefault,
+              color: post.isLiked
+                  ? InstagramColors.like
+                  : InstagramColors.iconDefault,
             ),
           ),
           const SizedBox(width: 16),
           // Comentar
           GestureDetector(
-            onTap: () => _openComments(context, ref),
+            onTap: () => _openComments(context),
             child: const Icon(
               Icons.chat_bubble_outline,
               size: 24,
@@ -133,26 +133,18 @@ class _Actions extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 16),
-          // Compartilhar
-          const Icon(
-            Icons.send_outlined,
-            size: 24,
-            color: InstagramColors.iconDefault,
-          ),
+          const Icon(Icons.send_outlined,
+              size: 24, color: InstagramColors.iconDefault),
           const Spacer(),
-          // Salvar
-          const Icon(
-            Icons.bookmark_border,
-            size: 26,
-            color: InstagramColors.iconDefault,
-          ),
+          const Icon(Icons.bookmark_border,
+              size: 26, color: InstagramColors.iconDefault),
         ],
       ),
     );
   }
 
-  void _openComments(BuildContext context, WidgetRef ref) {
-    ref.read(commentsProvider.notifier).loadPost(post);
+  void _openComments(BuildContext context) {
+    Get.find<CommentsController>().loadPost(post);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -180,13 +172,8 @@ class _LikesCaption extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Curtidas
-          Text(
-            '${post.likes} curtidas',
-            style: InstagramTypography.likes,
-          ),
+          Text('${post.likes} curtidas', style: InstagramTypography.likes),
           const SizedBox(height: 4),
-          // Legenda
           RichText(
             text: TextSpan(
               children: [
@@ -202,18 +189,13 @@ class _LikesCaption extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          // Link comentários
           if (post.comments.isNotEmpty)
             Text(
               'Ver todos os ${post.comments.length} comentários',
               style: InstagramTypography.secondary,
             ),
           const SizedBox(height: 4),
-          // Data relativa
-          Text(
-            _timeAgo(post.createdAt),
-            style: InstagramTypography.secondary,
-          ),
+          Text(_timeAgo(post.createdAt), style: InstagramTypography.secondary),
           const SizedBox(height: 12),
         ],
       ),
@@ -222,8 +204,10 @@ class _LikesCaption extends StatelessWidget {
 
   String _timeAgo(DateTime date) {
     final diff = DateTime.now().difference(date);
-    if (diff.inDays >= 1) return 'há ${diff.inDays} dia${diff.inDays > 1 ? 's' : ''}';
-    if (diff.inHours >= 1) return 'há ${diff.inHours} hora${diff.inHours > 1 ? 's' : ''}';
+    if (diff.inDays >= 1)
+      return 'há ${diff.inDays} dia${diff.inDays > 1 ? 's' : ''}';
+    if (diff.inHours >= 1)
+      return 'há ${diff.inHours} hora${diff.inHours > 1 ? 's' : ''}';
     return 'agora mesmo';
   }
 }
@@ -232,25 +216,25 @@ class _LikesCaption extends StatelessWidget {
 // Bottom sheet de comentários (inline, sem rota)
 // ---------------------------------------------------------------------------
 
-class _CommentsSheet extends ConsumerStatefulWidget {
+class _CommentsSheet extends StatefulWidget {
   const _CommentsSheet();
 
   @override
-  ConsumerState<_CommentsSheet> createState() => _CommentsSheetState();
+  State<_CommentsSheet> createState() => _CommentsSheetState();
 }
 
-class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
-  final _controller = TextEditingController();
+class _CommentsSheetState extends State<_CommentsSheet> {
+  final _textController = TextEditingController();
 
   @override
   void dispose() {
-    _controller.dispose();
+    _textController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final comments = ref.watch(commentsProvider).comments;
+    final commentsC = Get.find<CommentsController>();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -259,40 +243,39 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       expand: false,
       builder: (_, scrollController) => Column(
         children: [
-          // Handle
           const _SheetHandle(),
           const Divider(height: 1),
-          // Lista de comentários
           Expanded(
-            child: comments.isEmpty
+            child: Obx(() => commentsC.comments.isEmpty
                 ? const Center(
                     child: Text(
                       'Nenhum comentário ainda.',
-                      style: TextStyle(color: InstagramColors.textSecondary),
+                      style:
+                          TextStyle(color: InstagramColors.textSecondary),
                     ),
                   )
                 : ListView.builder(
                     controller: scrollController,
-                    itemCount: comments.length,
-                    itemBuilder: (_, i) => _CommentTile(comment: comments[i]),
-                  ),
+                    itemCount: commentsC.comments.length,
+                    itemBuilder: (_, i) =>
+                        _CommentTile(comment: commentsC.comments[i]),
+                  )),
           ),
           const Divider(height: 1),
-          // Campo de texto
           _CommentInput(
-            controller: _controller,
+            controller: _textController,
             onSend: () {
-              final text = _controller.text.trim();
+              final text = _textController.text.trim();
               if (text.isEmpty) return;
-              final updated = ref.read(commentsProvider.notifier).addComment(
+              final updated = commentsC.addComment(
                 userId: 'u1',
                 username: 'ana.lima',
                 text: text,
               );
               if (updated != null) {
-                ref.read(feedProvider.notifier).updatePost(updated);
+                Get.find<FeedController>().updatePost(updated);
               }
-              _controller.clear();
+              _textController.clear();
             },
           ),
         ],
@@ -339,7 +322,8 @@ class _CommentTile extends StatelessWidget {
             backgroundColor: InstagramColors.border,
             child: Text(
               comment.username[0].toUpperCase(),
-              style: const TextStyle(fontSize: 12, color: InstagramColors.textPrimary),
+              style: const TextStyle(
+                  fontSize: 12, color: InstagramColors.textPrimary),
             ),
           ),
           const SizedBox(width: 10),

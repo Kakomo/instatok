@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
-import '../../core/state/layout_mode_notifier.dart';
+import '../../core/state/layout_mode_controller.dart';
 import '../../core/theme/app_colors.dart';
 
-// Placeholders — serão substituídos nas Fases 5-8
 import '../../features/feed/instagram/instagram_feed_screen.dart';
 import '../../features/feed/tiktok/tiktok_feed_screen.dart';
 import '../../features/search/instagram/instagram_search_screen.dart';
@@ -12,17 +11,16 @@ import '../../features/search/tiktok/tiktok_search_screen.dart';
 import '../../features/profile/instagram/instagram_profile_screen.dart';
 import '../../features/profile/tiktok/tiktok_profile_screen.dart';
 
-class AppShell extends ConsumerStatefulWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
   @override
-  ConsumerState<AppShell> createState() => _AppShellState();
+  State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  // Telas por modo — a aba ativa é preservada na troca
   final _instagramScreens = const [
     InstagramFeedScreen(),
     InstagramSearchScreen(),
@@ -37,26 +35,26 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isInstagram = ref.watch(layoutModeProvider) == AppMode.instagram;
+    return Obx(() {
+      final isInstagram = Get.find<LayoutModeController>().isInstagram;
+      final screens = isInstagram ? _instagramScreens : _tiktokScreens;
 
-    final screens = isInstagram ? _instagramScreens : _tiktokScreens;
-
-    return Scaffold(
-      // Cada tela tem seu próprio AppBar — o shell só provê a estrutura
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
-      bottomNavigationBar: isInstagram
-          ? _InstagramNav(
-              currentIndex: _currentIndex,
-              onTap: (i) => setState(() => _currentIndex = i),
-            )
-          : _TikTokNav(
-              currentIndex: _currentIndex,
-              onTap: (i) => setState(() => _currentIndex = i),
-            ),
-    );
+      return Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: screens,
+        ),
+        bottomNavigationBar: isInstagram
+            ? _InstagramNav(
+                currentIndex: _currentIndex,
+                onTap: (i) => setState(() => _currentIndex = i),
+              )
+            : _TikTokNav(
+                currentIndex: _currentIndex,
+                onTap: (i) => setState(() => _currentIndex = i),
+              ),
+      );
+    });
   }
 }
 
@@ -95,17 +93,13 @@ class _InstagramNav extends StatelessWidget {
                 color: InstagramColors.iconDefault,
               ),
               _navIcon(
-                icon: currentIndex == 1
-                    ? Icons.search
-                    : Icons.search_outlined,
+                icon: currentIndex == 1 ? Icons.search : Icons.search_outlined,
                 selected: currentIndex == 1,
                 onTap: () => onTap(1),
                 color: InstagramColors.iconDefault,
               ),
               _navIcon(
-                icon: currentIndex == 2
-                    ? Icons.person
-                    : Icons.person_outline,
+                icon: currentIndex == 2 ? Icons.person : Icons.person_outline,
                 selected: currentIndex == 2,
                 onTap: () => onTap(2),
                 color: InstagramColors.iconDefault,
@@ -128,11 +122,7 @@ class _InstagramNav extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Icon(
-          icon,
-          size: 26,
-          color: color,
-        ),
+        child: Icon(icon, size: 26, color: color),
       ),
     );
   }
@@ -181,9 +171,7 @@ class _TikTokNav extends StatelessWidget {
                 onTap: () => onTap(1),
               ),
               _navItem(
-                icon: currentIndex == 2
-                    ? Icons.person
-                    : Icons.person_outline,
+                icon: currentIndex == 2 ? Icons.person : Icons.person_outline,
                 label: 'Perfil',
                 selected: currentIndex == 2,
                 onTap: () => onTap(2),
@@ -201,9 +189,8 @@ class _TikTokNav extends StatelessWidget {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final color = selected
-        ? TikTokColors.textPrimary
-        : TikTokColors.textSecondary;
+    final color =
+        selected ? TikTokColors.textPrimary : TikTokColors.textSecondary;
 
     return GestureDetector(
       onTap: onTap,

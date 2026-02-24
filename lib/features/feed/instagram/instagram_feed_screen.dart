@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../state/feed_notifier.dart';
+import '../state/feed_controller.dart';
 import 'widgets/instagram_post_card.dart';
 
-class InstagramFeedScreen extends ConsumerWidget {
+class InstagramFeedScreen extends StatelessWidget {
   const InstagramFeedScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(feedProvider);
+  Widget build(BuildContext context) {
+    final c = Get.find<FeedController>();
 
     return Scaffold(
       appBar: AppBar(
@@ -29,20 +29,23 @@ class InstagramFeedScreen extends ConsumerWidget {
           SizedBox(width: 12),
         ],
       ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : state.posts.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Nenhum post no feed.',
-                    style: TextStyle(color: InstagramColors.textSecondary),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: state.posts.length,
-                  itemBuilder: (_, index) =>
-                      InstagramPostCard(post: state.posts[index]),
-                ),
+      body: Obx(() {
+        if (c.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (c.posts.isEmpty) {
+          return const Center(
+            child: Text(
+              'Nenhum post no feed.',
+              style: TextStyle(color: InstagramColors.textSecondary),
+            ),
+          );
+        }
+        return ListView.builder(
+          itemCount: c.posts.length,
+          itemBuilder: (_, index) => InstagramPostCard(post: c.posts[index]),
+        );
+      }),
     );
   }
 }

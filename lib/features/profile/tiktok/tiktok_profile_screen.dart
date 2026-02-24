@@ -1,88 +1,87 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
-import '../../../core/state/layout_mode_notifier.dart';
+import '../../../core/state/layout_mode_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
-import '../state/profile_notifier.dart';
-import '../state/profile_state.dart';
+import '../domain/user_model.dart';
+import '../state/profile_controller.dart';
 
-class TikTokProfileScreen extends ConsumerWidget {
+class TikTokProfileScreen extends StatelessWidget {
   const TikTokProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(profileProvider);
-    final user = state.viewedUser;
-    final posts = state.posts;
+  Widget build(BuildContext context) {
+    final c = Get.find<ProfileController>();
 
-    if (user == null) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
-      );
-    }
+    return Obx(() {
+      final user = c.viewedUser.value;
+      final posts = c.posts;
 
-    return Scaffold(
-      backgroundColor: TikTokColors.background,
-      appBar: AppBar(
+      if (user == null) {
+        return const Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          ),
+        );
+      }
+
+      return Scaffold(
         backgroundColor: TikTokColors.background,
-        title: Text(
-          user.username,
-          style: TikTokTypography.username,
-        ),
-        actions: [
-          // Botão de alternância de modo
-          GestureDetector(
-            onTap: () => ref.read(layoutModeProvider.notifier).toggle(),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: TikTokColors.primary,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Text(
-                'Insta',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+        appBar: AppBar(
+          backgroundColor: TikTokColors.background,
+          title: Text(user.username, style: TikTokTypography.username),
+          actions: [
+            GestureDetector(
+              onTap: () => Get.find<LayoutModeController>().toggle(),
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: TikTokColors.primary,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'Insta',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
-          ),
-          const Icon(Icons.more_horiz, color: TikTokColors.iconDefault),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: _TikTokProfileHeader(
-              user: user,
-              postCount: posts.length,
-              onFollowTap: () =>
-                  ref.read(profileProvider.notifier).toggleFollow(),
+            const Icon(Icons.more_horiz, color: TikTokColors.iconDefault),
+            const SizedBox(width: 12),
+          ],
+        ),
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _TikTokProfileHeader(
+                user: user,
+                postCount: posts.length,
+                onFollowTap: () => c.toggleFollow(),
+              ),
             ),
-          ),
-          const SliverToBoxAdapter(child: _TikTokTabBar()),
-          SliverPadding(
-            padding: const EdgeInsets.all(1),
-            sliver: _TikTokPostGrid(posts: posts),
-          ),
-        ],
-      ),
-    );
+            const SliverToBoxAdapter(child: _TikTokTabBar()),
+            SliverPadding(
+              padding: const EdgeInsets.all(1),
+              sliver: _TikTokPostGrid(posts: posts),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 
 // ---------------------------------------------------------------------------
-// Header TikTok — avatar centralizado + stats + bio + botão
+// Header TikTok
 // ---------------------------------------------------------------------------
 
 class _TikTokProfileHeader extends StatelessWidget {
@@ -92,7 +91,7 @@ class _TikTokProfileHeader extends StatelessWidget {
     required this.onFollowTap,
   });
 
-  final dynamic user;
+  final UserModel user;
   final int postCount;
   final VoidCallback onFollowTap;
 
@@ -102,29 +101,27 @@ class _TikTokProfileHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
-          // Avatar
           CircleAvatar(
             radius: 44,
             backgroundImage: CachedNetworkImageProvider(user.avatarUrl),
             backgroundColor: TikTokColors.surface,
           ),
           const SizedBox(height: 10),
-          // Username
           Text('@${user.username}', style: TikTokTypography.username),
           const SizedBox(height: 12),
-          // Stats
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _TikTokStat(value: _formatCount(user.following), label: 'seguindo'),
+              _TikTokStat(
+                  value: _formatCount(user.following), label: 'seguindo'),
               const SizedBox(width: 24),
-              _TikTokStat(value: _formatCount(user.followers), label: 'seguidores'),
+              _TikTokStat(
+                  value: _formatCount(user.followers), label: 'seguidores'),
               const SizedBox(width: 24),
               _TikTokStat(value: '$postCount', label: 'curtidas'),
             ],
           ),
           const SizedBox(height: 12),
-          // Bio
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
@@ -136,7 +133,6 @@ class _TikTokProfileHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          // Botão seguir/seguindo
           GestureDetector(
             onTap: onFollowTap,
             child: Container(
@@ -220,7 +216,8 @@ class _TikTokTabBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: const BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(color: TikTokColors.textPrimary, width: 1.5),
+                    bottom: BorderSide(
+                        color: TikTokColors.textPrimary, width: 1.5),
                   ),
                 ),
                 child: const Icon(Icons.grid_on,
@@ -291,13 +288,13 @@ class _TikTokPostGrid extends StatelessWidget {
                       color: TikTokColors.textSecondary),
                 ),
               ),
-              // Gradiente + curtidas na parte inferior
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 6, vertical: 4),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,

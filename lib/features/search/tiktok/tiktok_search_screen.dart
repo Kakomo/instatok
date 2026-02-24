@@ -1,22 +1,21 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
 import '../../profile/domain/user_model.dart';
-import '../state/search_notifier.dart';
-import '../state/search_state.dart';
+import '../state/search_controller.dart';
 
-class TikTokSearchScreen extends ConsumerStatefulWidget {
+class TikTokSearchScreen extends StatefulWidget {
   const TikTokSearchScreen({super.key});
 
   @override
-  ConsumerState<TikTokSearchScreen> createState() => _TikTokSearchScreenState();
+  State<TikTokSearchScreen> createState() => _TikTokSearchScreenState();
 }
 
-class _TikTokSearchScreenState extends ConsumerState<TikTokSearchScreen> {
+class _TikTokSearchScreenState extends State<TikTokSearchScreen> {
   final _controller = TextEditingController();
 
   @override
@@ -27,7 +26,7 @@ class _TikTokSearchScreenState extends ConsumerState<TikTokSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(searchProvider);
+    final c = Get.find<AppSearchController>();
 
     return Scaffold(
       backgroundColor: TikTokColors.background,
@@ -36,19 +35,19 @@ class _TikTokSearchScreenState extends ConsumerState<TikTokSearchScreen> {
         titleSpacing: 12,
         title: _TikTokSearchField(
           controller: _controller,
-          onChanged: (q) => ref.read(searchProvider.notifier).search(q),
+          onChanged: (q) => c.search(q),
           onClear: () {
             _controller.clear();
-            ref.read(searchProvider.notifier).clear();
+            c.clear();
           },
         ),
       ),
-      body: state.hasQuery
+      body: Obx(() => c.hasQuery
           ? _TikTokSearchResults(
-              postResults: state.postResults,
-              userResults: state.userResults,
+              postResults: c.postResults,
+              userResults: c.userResults,
             )
-          : _TikTokExplore(posts: state.explore),
+          : _TikTokExplore(posts: c.explore)),
     );
   }
 }
@@ -103,7 +102,7 @@ class _TikTokSearchField extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Explore TikTok — lista de trending com thumbnail
+// Explore TikTok
 // ---------------------------------------------------------------------------
 
 class _TikTokExplore extends StatelessWidget {
@@ -128,10 +127,8 @@ class _TikTokExplore extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             itemCount: posts.length,
-            itemBuilder: (_, index) {
-              final post = posts[index];
-              return _TrendingTile(post: post, rank: index + 1);
-            },
+            itemBuilder: (_, index) =>
+                _TrendingTile(post: posts[index], rank: index + 1),
           ),
         ),
       ],
@@ -151,7 +148,6 @@ class _TrendingTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          // Ranking
           SizedBox(
             width: 28,
             child: Text(
@@ -166,7 +162,6 @@ class _TrendingTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          // Thumbnail — vídeos não têm thumbnail, exibe fundo com ícone de play
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: post.mediaType == MediaType.video
@@ -200,15 +195,11 @@ class _TrendingTile extends StatelessWidget {
                   ),
           ),
           const SizedBox(width: 12),
-          // Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '#${post.username}',
-                  style: TikTokTypography.username,
-                ),
+                Text('#${post.username}', style: TikTokTypography.username),
                 const SizedBox(height: 4),
                 Text(
                   post.caption,
@@ -259,7 +250,8 @@ class _TikTokSearchResults extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_off, size: 48, color: TikTokColors.textSecondary),
+            Icon(Icons.search_off,
+                size: 48, color: TikTokColors.textSecondary),
             SizedBox(height: 8),
             Text(
               'Nenhum resultado encontrado.',
@@ -272,7 +264,6 @@ class _TikTokSearchResults extends StatelessWidget {
 
     return ListView(
       children: [
-        // Usuários
         if (userResults.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -282,7 +273,6 @@ class _TikTokSearchResults extends StatelessWidget {
           ...userResults.map((u) => _TikTokUserTile(user: u)),
           const Divider(color: TikTokColors.border, height: 1),
         ],
-        // Posts
         if (postResults.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),

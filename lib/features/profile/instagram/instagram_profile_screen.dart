@@ -1,79 +1,80 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
 
-import '../../../core/state/layout_mode_notifier.dart';
+import '../../../core/state/layout_mode_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../feed/domain/post_model.dart';
-import '../state/profile_notifier.dart';
-import '../state/profile_state.dart';
+import '../domain/user_model.dart';
+import '../state/profile_controller.dart';
 
-class InstagramProfileScreen extends ConsumerWidget {
+class InstagramProfileScreen extends StatelessWidget {
   const InstagramProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(profileProvider);
-    final user = state.viewedUser;
-    final posts = state.posts;
+  Widget build(BuildContext context) {
+    final c = Get.find<ProfileController>();
 
-    if (user == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    return Obx(() {
+      final user = c.viewedUser.value;
+      final posts = c.posts;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(user.username, style: InstagramTypography.username),
-        actions: [
-          // Botão de alternância de modo
-          GestureDetector(
-            onTap: () => ref.read(layoutModeProvider.notifier).toggle(),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                border: Border.all(color: InstagramColors.border),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Text(
-                'TikTok',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: InstagramColors.textPrimary,
+      if (user == null) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
+
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(user.username, style: InstagramTypography.username),
+          actions: [
+            GestureDetector(
+              onTap: () => Get.find<LayoutModeController>().toggle(),
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  border: Border.all(color: InstagramColors.border),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'TikTok',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: InstagramColors.textPrimary,
+                  ),
                 ),
               ),
             ),
-          ),
-          const Icon(Icons.add_box_outlined, size: 24),
-          const SizedBox(width: 16),
-          const Icon(Icons.menu, size: 24),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: _ProfileHeader(
-              user: user,
-              postCount: posts.length,
-              onFollowTap: () =>
-                  ref.read(profileProvider.notifier).toggleFollow(),
+            const Icon(Icons.add_box_outlined, size: 24),
+            const SizedBox(width: 16),
+            const Icon(Icons.menu, size: 24),
+            const SizedBox(width: 12),
+          ],
+        ),
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _ProfileHeader(
+                user: user,
+                postCount: posts.length,
+                onFollowTap: () => c.toggleFollow(),
+              ),
             ),
-          ),
-          // Separador de abas (só grid por enquanto)
-          const SliverToBoxAdapter(child: _TabBar()),
-          SliverPadding(
-            padding: const EdgeInsets.all(1.5),
-            sliver: _PostGrid(posts: posts),
-          ),
-        ],
-      ),
-    );
+            const SliverToBoxAdapter(child: _TabBar()),
+            SliverPadding(
+              padding: const EdgeInsets.all(1.5),
+              sliver: _PostGrid(posts: posts),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -88,7 +89,7 @@ class _ProfileHeader extends StatelessWidget {
     required this.onFollowTap,
   });
 
-  final dynamic user;
+  final UserModel user;
   final int postCount;
   final VoidCallback onFollowTap;
 
@@ -99,18 +100,14 @@ class _ProfileHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Linha: avatar + stats
           Row(
             children: [
-              // Avatar
               CircleAvatar(
                 radius: 38,
-                backgroundImage:
-                    CachedNetworkImageProvider(user.avatarUrl),
+                backgroundImage: CachedNetworkImageProvider(user.avatarUrl),
                 backgroundColor: InstagramColors.border,
               ),
               const SizedBox(width: 24),
-              // Stats
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -128,15 +125,11 @@ class _ProfileHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Nome
           Text(user.name,
-              style: InstagramTypography.username
-                  .copyWith(fontSize: 14)),
+              style: InstagramTypography.username.copyWith(fontSize: 14)),
           const SizedBox(height: 2),
-          // Bio
           Text(user.bio, style: InstagramTypography.caption),
           const SizedBox(height: 12),
-          // Botões
           Row(
             children: [
               Expanded(
@@ -232,9 +225,8 @@ class _ProfileButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isPrimary
-                        ? Colors.white
-                        : InstagramColors.textPrimary,
+                    color:
+                        isPrimary ? Colors.white : InstagramColors.textPrimary,
                   ),
                 ),
         ),
@@ -244,7 +236,7 @@ class _ProfileButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Barra de abas (apenas visual por enquanto)
+// Barra de abas
 // ---------------------------------------------------------------------------
 
 class _TabBar extends StatelessWidget {
@@ -260,7 +252,8 @@ class _TabBar extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: const [
-              Icon(Icons.grid_on, size: 24, color: InstagramColors.textPrimary),
+              Icon(Icons.grid_on,
+                  size: 24, color: InstagramColors.textPrimary),
               Icon(Icons.person_pin_outlined,
                   size: 24, color: InstagramColors.textSecondary),
             ],
@@ -320,7 +313,6 @@ class _PostGrid extends StatelessWidget {
                       color: InstagramColors.textSecondary),
                 ),
               ),
-              // Ícone de vídeo no canto superior direito
               if (post.mediaType == MediaType.video)
                 const Positioned(
                   top: 6,

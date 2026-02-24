@@ -1,14 +1,14 @@
-# Plano: v0.3 — Riverpod | Refatoração da camada state/
+# Plano: v0.4 — GetX | Refatoração da camada state/
 > Iniciado em: 2026-02-24
-> Versão: v0.3 (Riverpod)
+> Versão: v0.4 (GetX)
 
 ## ✅ Passos Concluídos
-- [x] 0 — Criar branch `riverpod` a partir de `bloc`
-- [x] 1 — Atualizar pubspec.yaml (remover flutter_bloc/equatable, adicionar flutter_riverpod ^2.6.1)
-- [x] 2 — Criar notifiers em state/ (layout_mode, feed, profile, search, comments)
-- [x] 3 — Deletar cubits e providers v0.1 de state/
-- [x] 4 — Atualizar main.dart (MultiBlocProvider → ProviderScope)
-- [x] 5 — Atualizar app_shell.dart (ConsumerStatefulWidget)
+- [x] 0 — Criar branch `getx` a partir de `riverpod`
+- [x] 1 — Atualizar pubspec.yaml (remover flutter_riverpod, adicionar get ^4.6.6)
+- [x] 2 — Criar controllers em state/ (layout_mode, feed, profile, search, comments)
+- [x] 3 — Deletar notifiers e state classes de state/
+- [x] 4 — Atualizar main.dart (Get.put + GetMaterialApp)
+- [x] 5 — Atualizar app_shell.dart (StatefulWidget + Obx)
 - [x] 6 — Atualizar instagram_feed_screen.dart
 - [x] 7 — Atualizar instagram_post_card.dart (actions + comments sheet)
 - [x] 8 — Atualizar tiktok_feed_screen.dart
@@ -18,12 +18,9 @@
 - [x] 12 — Atualizar instagram_search_screen.dart
 - [x] 13 — Atualizar tiktok_search_screen.dart
 - [x] 14 — Atualizar GERENCIAMENTO.md
-
-## 🔲 Passos Pendentes
-- [ ] 15 — Commit
+- [x] 15 — Commit
 
 ## 📝 Contexto
-Refatoração completa. Todos os Cubits viram StateNotifiers. Todo BlocBuilder/
-context.watch virou ref.watch em ConsumerWidget/ConsumerStatefulWidget.
-BlocProvider.value nos modais foi removido (providers são globais no Riverpod).
-Falta apenas o commit final.
+v0.4 completa. GetxControllers com variáveis .obs substituem StateNotifiers.
+Sem classes de State separadas. UI usa StatelessWidget/StatefulWidget normais
+com Obx(() => ...) para reatividade. Get.find<C>() substitui ref.read/watch.
